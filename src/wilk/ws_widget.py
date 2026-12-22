@@ -50,6 +50,7 @@ class WolfSheepGame:
         first: ``"wolf"`` albo ``"sheep"``.
         opponent: ``"idealny"``, ``"sieć"`` albo ``"losowy"``.
         depth: głębokość przeszukiwania sieci w półruchach (1 = sama sieć).
+        rl_model: sieć uczona przez self-play (przeciwnik „sieć RL”); może być ``None``.
         seed: ziarno dla przeciwnika losowego.
     """
 
@@ -63,12 +64,14 @@ class WolfSheepGame:
         opponent: str = "idealny",
         depth: int = 1,
         seed: int | None = None,
+        rl_model: Sequential | None = None,
     ) -> None:
         self.sol = sol
         self.model = model
         self.net = NetPlayer(model) if model is not None else None
         self.seed = seed
-        opponents = ["idealny", "sieć", "losowy"] if self.net else ["idealny", "losowy"]
+        self.rl_model = rl_model
+        opponents = ["idealny"] + (["sieć"] if self.net else []) + (["sieć RL"] if rl_model is not None else []) + ["losowy"]
 
         self.side = w.ToggleButtons(options=[("Gram owcami", ws.SHEEP), ("Gram wilkiem", ws.WOLF)], value=human)
         self.start_col = w.Dropdown(options=[(f"wilk startuje z {square_name(ws.square(7, c))}", c)
@@ -76,9 +79,9 @@ class WolfSheepGame:
                                     layout=w.Layout(width="190px"))
         self.first = w.ToggleButtons(options=[("Zaczyna wilk", "wolf"), ("Zaczynają owce", "sheep")], value=first)
         self.opponent = w.Dropdown(options=[(f"przeciwnik: {o}", o) for o in opponents], value=opponent,
-                                   layout=w.Layout(width="170px"))
+                                   layout=w.Layout(width="190px"))
         self.depth = w.Dropdown(options=[(f"przeszukiwanie: {d}", d) for d in (1, 2, 3, 4, 6)], value=depth,
-                                layout=w.Layout(width="160px"), disabled=model is None)
+                                layout=w.Layout(width="160px"), disabled=model is None and rl_model is None)
         self.show_eval = w.Checkbox(value=False, description="Pokaż ocenę", indent=False)
         self.new_button = w.Button(description="Nowa gra", button_style="primary")
         self.status = w.HTML()
@@ -125,6 +128,8 @@ class WolfSheepGame:
         o = self.opponent.value
         if o == "sieć":
             return self._search
+        if o == "sieć RL":
+            return self._rl
         if o == "losowy":
             return self._random
         return self._ideal
@@ -138,6 +143,7 @@ class WolfSheepGame:
         self._random = RandomPlayer(self.seed)
         self._ideal = IdealPlayer(self.sol, rng=self.seed)
         self._search = SearchPlayer(self.model, self.depth.value) if self.model is not None else None
+        self._rl = SearchPlayer(self.rl_model, self.depth.value) if self.rl_model is not None else None
         self._ai_moves()
         self._refresh()
 

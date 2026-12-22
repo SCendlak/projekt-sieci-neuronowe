@@ -181,3 +181,12 @@ def test_widget_depth_setting(sol):
     assert game._search.depth == 2 and game.ply == 1
     game.show_eval.value = True
     assert "d=2" in game.eval_box.value
+
+
+def test_widget_rl_opponent(sol):
+    from wilk.ws_widget import WolfSheepGame
+
+    game = WolfSheepGame(sol, wv.build_model(seed=0), human=ws.WOLF, first="sheep", opponent="sieć RL",
+                         depth=2, rl_model=wv.build_model(seed=5))
+    assert game._ai() is game._rl and game._rl.model is game.rl_model and game.ply == 1
+    assert [o for _, o in game.opponent.options] == ["idealny", "sieć", "sieć RL", "losowy"]
