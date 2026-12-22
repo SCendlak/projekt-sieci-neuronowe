@@ -10,6 +10,11 @@ Zestawienie końcowe (po przebiegach)::
 
     uv run python scripts/train_td.py summary --tags lam0,lam0.7,lam1,lam0.7_nocut
 
+Dodatkowa weryfikacja wybranych przebiegów (10 000 partii owiec przy d = 1,
+pełna ocena przy d = 3), dopisywana do ``data/ws_td.json`` pod kluczem ``verify``::
+
+    uv run python scripts/train_td.py verify --tags lam0,lam0.7
+
 Solver jest używany wyłącznie w funkcjach ``evaluate*`` (sędzia). Trening
 (``wilk.ws_td``) nie ma do niego dostępu.
 
@@ -220,6 +225,29 @@ def summary(args) -> None:
     (DATA_DIR / "ws_td.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
 
 
+def verify(args) -> None:
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    from verify_search import wilson
+
+    judge = Judge()
+    out = json.loads((DATA_DIR / "ws_td.json").read_text())
+    rows = []
+    for tag in args.tags.split(","):
+        model = Sequential.from_file(DATA_DIR / f"td_{tag}_model.npz")
+        t0 = time.perf_counter()
+        r = wv.match(wv.IdealPlayer(judge.sol, rng=2024), wv.NetPlayer(model), args.games)
+        lo, hi = wilson(r["wolf_wins"], args.games)
+        row = {"tag": tag, "games": args.games, "losses_d1": r["wolf_wins"], "ci95_d1": [lo, hi],
+               "seconds_d1": time.perf_counter() - t0, "full_d3": judge.full(model, 3)}
+        rows.append(row)
+        print(f"[verify] {tag}: d=1 przegrane {row['losses_d1']}/{args.games} CI [{100*lo:.3f}%, {100*hi:.3f}%]; "
+              f"d=3 owce {row['full_d3']['keep_win_sheep']:.4f} vs idealny {row['full_d3']['sheep_vs_ideal']}/1000 "
+              f"det {row['full_d3']['sheep_vs_det']}/8", flush=True)
+    out["verify"] = rows
+    (DATA_DIR / "ws_td.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -237,8 +265,11 @@ def main() -> None:
     r.add_argument("--quick", action="store_true")
     s = sub.add_parser("summary")
     s.add_argument("--tags", required=True)
+    v = sub.add_parser("verify")
+    v.add_argument("--tags", required=True)
+    v.add_argument("--games", type=int, default=10_000)
     args = ap.parse_args()
-    run(args) if args.cmd == "run" else summary(args)
+    {"run": run, "summary": summary, "verify": verify}[args.cmd](args)
 
 
 if __name__ == "__main__":
