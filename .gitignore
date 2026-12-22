@@ -1,0 +1,14 @@
+# Środowisko
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Wyniki analizy wstecznej i wagi
+data/
+
+# System
+.DS_Store
