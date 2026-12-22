@@ -110,3 +110,7 @@ Tryb `--quick` zapisuje wyniki pod tymi samymi nazwami co tryb pełny, dlatego u
 ## Sprawozdanie
 
 Szkic sprawozdania jest w `docs/sprawozdanie.md` (rysunki w `docs/figures/`). Generuje go `scripts/make_report.py` z plików JSON, więc liczby w tekście zawsze zgadzają się z wynikami. Miejsca do uzupełnienia przez autora są oznaczone `[DO UZUPEŁNIENIA]`.
+
+## Licencja
+
+Kod projektu jest udostępniony na licencji MIT (plik `LICENSE`). Dołączona biblioteka three.js (`presentation/vendor/three/`) ma własną licencję MIT w `presentation/vendor/three/LICENSE`.
