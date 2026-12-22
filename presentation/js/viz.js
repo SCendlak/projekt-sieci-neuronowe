@@ -82,6 +82,7 @@ export class NetViz {
     this.trace = null;
     this.progress = 0;
     this.arch = false;
+    this.focus = null; // zbiór jasnych warstw w przewodniku (null = wszystkie)
     this.labels = [];
     this.frames = [];
     this.makeLabels();
@@ -100,6 +101,7 @@ export class NetViz {
       this.labels.push({ el, pos, base: text });
       return this.labels[this.labels.length - 1];
     };
+    this.labelLayer = new Map();
     this.lab = {
       sheep: L('owce (32)', new THREE.Vector3(X_SHEEP, 4.4, 0)),
       wolf: L('wilk (32)', new THREE.Vector3(X_WOLF, 4.4, 0)),
@@ -108,6 +110,9 @@ export class NetViz {
       h2: L('64 neurony, ReLU', new THREE.Vector3(5.6, 4.4, 0)),
       out: L('wyjście V, tanh', new THREE.Vector3(12.6, 1.5, 0)),
     };
+    for (const [k, li] of Object.entries({ sheep: 0, wolf: 0, side: 0, h1: 1, h2: 2, out: 3 })) {
+      this.labelLayer.set(this.lab[k], li);
+    }
   }
 
   resetView() {
@@ -163,6 +168,29 @@ export class NetViz {
     this.applyColors();
   }
 
+  /** Przewodnik: jasne zostają tylko warstwy z listy (null = wszystkie). */
+  setFocus(layers) {
+    this.focus = layers ? new Set(layers) : null;
+    for (const l of this.labels) {
+      const on = !this.focus || this.focus.has(this.labelLayer.get(l));
+      l.el.style.opacity = on ? '1' : '0.2';
+    }
+    this.applyColors();
+  }
+
+  /** Stan sceny do odtworzenia po przewodniku. */
+  snapshot() {
+    return { net: this.net, trace: this.trace, progress: this.progress };
+  }
+
+  restore(snap) {
+    this.focus = null;
+    for (const l of this.labels) l.el.style.opacity = '1';
+    if (snap.trace) this.setTrace(snap.net, snap.trace);
+    else this.clear();
+    this.setProgress(snap.progress);
+  }
+
   setProgress(p) {
     this.progress = p;
     this.applyColors();
@@ -185,8 +213,10 @@ export class NetViz {
     const t = this.trace;
     const tmp = new THREE.Color();
     const stage = (k) => Math.max(0, Math.min(1, p - k)); // 0..1 w etapie k
+    const dim = (li) => (this.focus && !this.focus.has(li) ? 0.13 : 1);
     this.meshes.forEach((mesh, li) => {
       const n = this.positions[li].length;
+      const k = dim(li);
       for (let i = 0; i < n; i++) {
         if (this.arch || !t) {
           mesh.setColorAt(i, this.arch ? C.arch : C.off);
@@ -203,6 +233,7 @@ export class NetViz {
           const v = t[3][0];
           tmp.copy(C.off).lerp(v >= 0 ? C.pos : C.neg, Math.abs(v) * s);
         }
+        if (k < 1) tmp.multiplyScalar(k);
         mesh.setColorAt(i, tmp);
       }
       mesh.instanceColor.needsUpdate = true;
@@ -211,7 +242,7 @@ export class NetViz {
     let seg = 0;
     if (t && !this.arch) {
       for (let li = 0; li < 3; li++) {
-        const s = stage(li + 1);
+        const s = stage(li + 1) * (this.focus && !(this.focus.has(li) && this.focus.has(li + 1)) ? 0.08 : 1);
         if (s <= 0) continue;
         const from = this.positions[li];
         const to = this.positions[li + 1];
