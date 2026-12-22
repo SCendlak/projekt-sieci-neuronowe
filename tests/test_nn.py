@@ -131,3 +131,55 @@ def test_sigmoid_and_bce_are_stable():
     y_true = np.array([[1.0], [0.0]])
     assert np.isfinite(loss.value(y_pred, y_true))
     assert np.all(np.isfinite(loss.grad(y_pred, y_true)))
+
+
+# --- wagi próbek i fit_steps ----------------------------------------------
+
+
+@pytest.mark.parametrize("loss", [BinaryCrossEntropy(), MSE()], ids=["bce", "mse"])
+def test_sample_weight_ones_equal_unweighted(loss):
+    rng = np.random.default_rng(0)
+    p = rng.uniform(0.05, 0.95, size=(10, 2))
+    t = (rng.random((10, 2)) > 0.5).astype(float)
+    ones = np.ones(10)
+    assert loss.value(p, t, ones) == pytest.approx(loss.value(p, t))
+    np.testing.assert_allclose(loss.grad(p, t, ones), loss.grad(p, t))
+    w = np.zeros(10)
+    w[3] = 10.0
+    assert loss.value(p, t, w) == pytest.approx(10.0 * loss.value(p[3:4], t[3:4]) / 10)
+
+
+@pytest.mark.parametrize("loss", [BinaryCrossEntropy(), MSE()], ids=["bce", "mse"])
+def test_gradient_check_with_sample_weight(loss):
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(12, 3))
+    y = (rng.random((12, 1)) > 0.5).astype(float)
+    w = rng.uniform(0.1, 5.0, size=12)
+    errors = gradient_check(make_net_3_5_4_1(seed=2), X, y, loss, sample_weight=w)
+    assert max(errors.values()) < 1e-6
+
+
+def test_fit_accepts_uint8_and_weights():
+    model = make_xor_net(seed=0)
+    X = XOR_X.astype(np.uint8)
+    hist = fit(model, X, XOR_Y, BinaryCrossEntropy(), Adam(lr=0.05), epochs=300, batch_size=4,
+               seed=0, sample_weight=np.array([1.0, 2.0, 2.0, 1.0]))
+    assert np.array_equal((model.predict(XOR_X) > 0.5).astype(float), XOR_Y)
+    assert hist[-1]["loss"] < hist[0]["loss"]
+
+
+def test_fit_steps_early_stopping_restores_best():
+    from wilk.nn import fit_steps
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(40, 3))
+    y = rng.normal(size=(40, 1))  # szum: walidacja szybko przestanie się poprawiać
+    X_val, y_val = rng.normal(size=(40, 3)), rng.normal(size=(40, 1))
+    model = make_net_3_5_4_1(seed=0)
+    model.layers[-1] = Tanh()
+    hist = fit_steps(model, X, y, MSE(), Adam(lr=0.05), steps=2000, batch_size=8, X_val=X_val,
+                     y_val=y_val, eval_every=20, patience=5, seed=0)
+    assert len(hist) < 100  # zatrzymał się wcześniej
+    best = min(h["val_loss"] for h in hist)
+    assert hist[-1]["best_step"] == next(h["step"] for h in hist if h["val_loss"] == best)
+    assert MSE().value(model.predict(X_val), y_val) == pytest.approx(best)

@@ -39,6 +39,8 @@ __all__ = [
     "Adam",
     "Sequential",
     "fit",
+    "fit_steps",
+    "predict_batched",
     "gradient_check",
 ]
 
@@ -263,18 +265,48 @@ _LAYER_TYPES: dict[str, type[Layer]] = {
 class Loss:
     """Klasa bazowa funkcji straty.
 
-    ``value(y_pred, y_true)`` zwraca skalar, ``grad(y_pred, y_true)`` zwraca
-    :math:`\\partial L / \\partial \\hat{y}` o kształcie ``y_pred``.
+    ``value(y_pred, y_true, sample_weight=None)`` zwraca skalar,
+    ``grad(...)`` zwraca :math:`\\partial L / \\partial \\hat{y}` o kształcie
+    ``y_pred``. Podklasy definiują tylko stratę elementarną
+    :math:`\\ell(\\hat{y}_i, y_i)` (``_elem``) i jej pochodną (``_elem_grad``).
+
+    Wagi próbek. Dla wag :math:`w_n \\ge 0` (po jednej na przykład, czyli wiersz)
+    strata to średnia ważona po wszystkich :math:`M` elementach:
+
+    .. math::
+        L = \\frac{1}{M} \\sum_{i=1}^{M} w_{n(i)}\\, \\ell(\\hat{y}_i, y_i), \\qquad
+        \\frac{\\partial L}{\\partial \\hat{y}_i} = \\frac{w_{n(i)}}{M}\\,
+            \\frac{\\partial \\ell}{\\partial \\hat{y}_i}
+
+    gdzie :math:`n(i)` to przykład, do którego należy element :math:`i`.
+    Dzielimy przez :math:`M`, a nie przez :math:`\\sum w`, więc wagi o średniej 1
+    zachowują skalę straty i współczynnik uczenia. Wagi równe 1 dają dokładnie
+    stratę bez wag.
     """
 
-    def value(self, y_pred: np.ndarray, y_true: np.ndarray) -> float:  # pragma: no cover
+    def _elem(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:  # pragma: no cover
         raise NotImplementedError
 
-    def grad(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:  # pragma: no cover
+    def _elem_grad(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:  # pragma: no cover
         raise NotImplementedError
 
-    def __call__(self, y_pred: np.ndarray, y_true: np.ndarray) -> float:
-        return self.value(y_pred, y_true)
+    @staticmethod
+    def _weights(sample_weight: np.ndarray | None, y_pred: np.ndarray) -> np.ndarray | float:
+        if sample_weight is None:
+            return 1.0
+        w = np.asarray(sample_weight, dtype=float).reshape(len(y_pred), *([1] * (y_pred.ndim - 1)))
+        return w
+
+    def value(self, y_pred: np.ndarray, y_true: np.ndarray, sample_weight: np.ndarray | None = None) -> float:
+        w = self._weights(sample_weight, y_pred)
+        return float(np.mean(w * self._elem(y_pred, y_true)))
+
+    def grad(self, y_pred: np.ndarray, y_true: np.ndarray, sample_weight: np.ndarray | None = None) -> np.ndarray:
+        w = self._weights(sample_weight, y_pred)
+        return w * self._elem_grad(y_pred, y_true) / y_pred.size
+
+    def __call__(self, y_pred: np.ndarray, y_true: np.ndarray, sample_weight: np.ndarray | None = None) -> float:
+        return self.value(y_pred, y_true, sample_weight)
 
 
 class MSE(Loss):
@@ -285,13 +317,15 @@ class MSE(Loss):
     .. math::
         L = \\frac{1}{M} \\sum_{i=1}^{M} (\\hat{y}_i - y_i)^2, \\qquad
         \\frac{\\partial L}{\\partial \\hat{y}_i} = \\frac{2}{M} (\\hat{y}_i - y_i)
+
+    Z wagami próbek patrz ``Loss``.
     """
 
-    def value(self, y_pred: np.ndarray, y_true: np.ndarray) -> float:
-        return float(np.mean((y_pred - y_true) ** 2))
+    def _elem(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:
+        return (y_pred - y_true) ** 2
 
-    def grad(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:
-        return 2.0 * (y_pred - y_true) / y_pred.size
+    def _elem_grad(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:
+        return 2.0 * (y_pred - y_true)
 
 
 class BinaryCrossEntropy(Loss):
@@ -313,6 +347,8 @@ class BinaryCrossEntropy(Loss):
     z sigmoidą gradient względem logitu :math:`z` upraszcza się do
     :math:`(\\hat{y} - y)/M`, czyli jest ograniczony.
 
+    Z wagami próbek patrz ``Loss``.
+
     Args:
         eps: margines obcięcia :math:`\\varepsilon`.
     """
@@ -323,13 +359,13 @@ class BinaryCrossEntropy(Loss):
     def _clip(self, y_pred: np.ndarray) -> np.ndarray:
         return np.clip(y_pred, self.eps, 1.0 - self.eps)
 
-    def value(self, y_pred: np.ndarray, y_true: np.ndarray) -> float:
+    def _elem(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:
         p = self._clip(y_pred)
-        return float(-np.mean(y_true * np.log(p) + (1.0 - y_true) * np.log(1.0 - p)))
+        return -(y_true * np.log(p) + (1.0 - y_true) * np.log(1.0 - p))
 
-    def grad(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:
+    def _elem_grad(self, y_pred: np.ndarray, y_true: np.ndarray) -> np.ndarray:
         p = self._clip(y_pred)
-        return (p - y_true) / (p * (1.0 - p)) / y_pred.size
+        return (p - y_true) / (p * (1.0 - p))
 
 
 # ---------------------------------------------------------------------------
@@ -550,6 +586,17 @@ class Sequential:
 # ---------------------------------------------------------------------------
 
 
+def _as_2d_float(a: np.ndarray) -> np.ndarray:
+    a = np.asarray(a, dtype=float)
+    return a[:, None] if a.ndim == 1 else a
+
+
+def predict_batched(model: Sequential, X: np.ndarray, batch_size: int = 65536) -> np.ndarray:
+    """``model.predict`` po kawałkach; ``X`` może być np. ``uint8`` (zamiana na float w kawałku)."""
+    out = [model.forward(np.asarray(X[i : i + batch_size], dtype=float)) for i in range(0, len(X), batch_size)]
+    return np.concatenate(out) if out else np.zeros((0, 1))
+
+
 def fit(
     model: Sequential,
     X: np.ndarray,
@@ -562,6 +609,7 @@ def fit(
     y_val: np.ndarray | None = None,
     seed: int | np.random.Generator | None = None,
     verbose: int = 0,
+    sample_weight: np.ndarray | None = None,
 ) -> list[dict]:
     """Trenuje model metodą mini-batch.
 
@@ -570,6 +618,10 @@ def fit(
     forward, :math:`\\partial L/\\partial \\hat{y}`, backward, krok
     optymalizatora.
 
+    ``X`` może mieć dowolny typ liczbowy (np. ``uint8`` dla kodowania
+    binarnego); na float zamieniana jest dopiero każda paczka, więc duży zbiór
+    nie musi mieścić się w pamięci jako float64.
+
     Args:
         model: trenowana sieć (modyfikowana w miejscu).
         X, y: dane treningowe, kształty ``(N, d_in)`` i ``(N, d_out)``.
@@ -577,9 +629,10 @@ def fit(
         optimizer: optymalizator.
         epochs: liczba epok.
         batch_size: rozmiar paczki; ostatnia paczka może być mniejsza.
-        X_val, y_val: opcjonalny zbiór walidacyjny.
+        X_val, y_val: opcjonalny zbiór walidacyjny (strata bez wag).
         seed: ziarno albo generator do tasowania.
         verbose: co ile epok wypisywać postęp (0 = nie wypisuj).
+        sample_weight: opcjonalne wagi przykładów, kształt ``(N,)`` (patrz ``Loss``).
 
     Returns:
         Historia: lista słowników, po jednym na epokę, z kluczami
@@ -587,15 +640,11 @@ def fit(
         rozmiarem paczek), ``time`` (sekundy od startu) i, jeśli podano
         zbiór walidacyjny, ``val_loss``.
     """
-    X = np.asarray(X, dtype=float)
-    y = np.asarray(y, dtype=float)
-    if y.ndim == 1:
-        y = y[:, None]
+    X = np.asarray(X)
+    y = _as_2d_float(y)
+    w = None if sample_weight is None else np.asarray(sample_weight, dtype=float)
     if X_val is not None:
-        X_val = np.asarray(X_val, dtype=float)
-        y_val = np.asarray(y_val, dtype=float)
-        if y_val.ndim == 1:
-            y_val = y_val[:, None]
+        y_val = _as_2d_float(y_val)
 
     rng = _make_rng(seed)
     n = len(X)
@@ -607,15 +656,16 @@ def fit(
         total = 0.0
         for start in range(0, n, batch_size):
             idx = order[start : start + batch_size]
-            xb, yb = X[idx], y[idx]
+            xb, yb = np.asarray(X[idx], dtype=float), y[idx]
+            wb = None if w is None else w[idx]
             y_pred = model.forward(xb)
-            total += loss.value(y_pred, yb) * len(idx)
-            model.backward(loss.grad(y_pred, yb))
+            total += loss.value(y_pred, yb, wb) * len(idx)
+            model.backward(loss.grad(y_pred, yb, wb))
             optimizer.step(model)
 
         record = {"epoch": epoch, "loss": total / n}
         if X_val is not None:
-            record["val_loss"] = loss.value(model.forward(X_val), y_val)
+            record["val_loss"] = loss.value(predict_batched(model, X_val), y_val)
         record["time"] = time.perf_counter() - t0
         history.append(record)
 
@@ -628,12 +678,105 @@ def fit(
     return history
 
 
+def fit_steps(
+    model: Sequential,
+    X: np.ndarray,
+    y: np.ndarray,
+    loss: Loss,
+    optimizer: Optimizer,
+    steps: int,
+    batch_size: int = 256,
+    X_val: np.ndarray | None = None,
+    y_val: np.ndarray | None = None,
+    eval_every: int = 1000,
+    patience: int | None = None,
+    seed: int | np.random.Generator | None = None,
+    sample_weight: np.ndarray | None = None,
+    val_sample_weight: np.ndarray | None = None,
+    verbose: bool = False,
+) -> list[dict]:
+    """Trening o zadanej liczbie kroków optymalizatora, z opcjonalnym early stopping.
+
+    Przydaje się, gdy porównujemy zbiory treningowe różnej wielkości: każdy
+    model dostaje ten sam budżet ``steps`` kroków (paczek), niezależnie od
+    tego, ile to epok. Przykłady są tasowane na początku każdej epoki.
+
+    Co ``eval_every`` kroków liczona jest strata walidacyjna (z wagami
+    ``val_sample_weight``, jeśli podano). Jeśli podano ``patience``, trening
+    kończy się po ``patience`` kolejnych ocenach bez poprawy, a parametry
+    modelu są przywracane do stanu z najlepszą stratą walidacyjną.
+
+    Returns:
+        Historia: lista słowników po każdej ocenie, z kluczami ``step``,
+        ``epoch`` (ułamkowa), ``loss`` (średnia strata treningowa od
+        poprzedniej oceny), ``val_loss`` (jeśli jest walidacja), ``time``.
+        Ostatni wpis ma dodatkowo ``best_step`` przy aktywnej walidacji.
+    """
+    X = np.asarray(X)
+    y = _as_2d_float(y)
+    w = None if sample_weight is None else np.asarray(sample_weight, dtype=float)
+    if X_val is not None:
+        y_val = _as_2d_float(y_val)
+
+    rng = _make_rng(seed)
+    n = len(X)
+    history: list[dict] = []
+    t0 = time.perf_counter()
+    best_val, best_step, best_params, bad = np.inf, 0, None, 0
+    order, pos = rng.permutation(n), 0
+    run_loss, run_n = 0.0, 0
+
+    for step in range(1, steps + 1):
+        if pos >= n:
+            order, pos = rng.permutation(n), 0
+        idx = order[pos : pos + batch_size]
+        pos += batch_size
+        xb, yb = np.asarray(X[idx], dtype=float), y[idx]
+        wb = None if w is None else w[idx]
+        y_pred = model.forward(xb)
+        run_loss += loss.value(y_pred, yb, wb) * len(idx)
+        run_n += len(idx)
+        model.backward(loss.grad(y_pred, yb, wb))
+        optimizer.step(model)
+
+        if step % eval_every == 0 or step == steps:
+            record = {"step": step, "epoch": step * batch_size / n, "loss": run_loss / run_n}
+            run_loss, run_n = 0.0, 0
+            stop = False
+            if X_val is not None:
+                val = loss.value(predict_batched(model, X_val), y_val, val_sample_weight)
+                record["val_loss"] = val
+                if val < best_val:
+                    best_val, best_step, bad = val, step, 0
+                    best_params = {k: v.copy() for k, v in model.params().items()}
+                else:
+                    bad += 1
+                    stop = patience is not None and bad >= patience
+            record["time"] = time.perf_counter() - t0
+            history.append(record)
+            if verbose:
+                msg = f"krok {step:>7}  epoka {record['epoch']:8.2f}  loss {record['loss']:.5f}"
+                if "val_loss" in record:
+                    msg += f"  val_loss {record['val_loss']:.5f}"
+                print(msg, flush=True)
+            if stop:
+                break
+
+    if best_params is not None and patience is not None:
+        for k, p in model.params().items():
+            p[...] = best_params[k]
+    if X_val is not None and history:
+        history[-1]["best_step"] = best_step
+    return history
+
+
 def gradient_check(
     model: Sequential,
     X: np.ndarray,
     y: np.ndarray,
     loss: Loss,
     eps: float = 1e-5,
+    sample_weight: np.ndarray | None = None,
 ) -> dict[str, float]:
     """Porównuje gradient z backpropagation z gradientem numerycznym.
 
@@ -660,7 +803,7 @@ def gradient_check(
     y = np.asarray(y, dtype=float)
 
     y_pred = model.forward(X)
-    model.backward(loss.grad(y_pred, y))
+    model.backward(loss.grad(y_pred, y, sample_weight))
     analytic = {k: g.copy() for k, g in model.grads().items()}
 
     result: dict[str, float] = {}
@@ -671,9 +814,9 @@ def gradient_check(
             i = it.multi_index
             orig = p[i]
             p[i] = orig + eps
-            l_plus = loss.value(model.forward(X), y)
+            l_plus = loss.value(model.forward(X), y, sample_weight)
             p[i] = orig - eps
-            l_minus = loss.value(model.forward(X), y)
+            l_minus = loss.value(model.forward(X), y, sample_weight)
             p[i] = orig
             numeric[i] = (l_plus - l_minus) / (2.0 * eps)
         a = analytic[name]
