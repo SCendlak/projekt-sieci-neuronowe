@@ -1,9 +1,94 @@
-# Wilk i owce
+# Wilk i owce: sieć neuronowa od zera
 
-Sieć neuronowa napisana od zera w NumPy, która uczy się grać w Wilka i owce.
+Projekt zaliczeniowy z sieci neuronowych. Sieć neuronowa napisana od zera w NumPy (bez PyTorcha, TensorFlow i scikit-learn) uczy się grać w wilka i owce dwoma sposobami: nadzorowanie, na idealnym rozwiązaniu gry, oraz przez uczenie ze wzmocnieniem (self-play z TD(λ)). W Jupyterze można zagrać z nauczoną siecią.
+
+Główny wniosek: **uczenie nadzorowane daje lepsze oceny losowych pozycji, a uczenie ze wzmocnieniem lepszą grę.** O jakości gracza decyduje to, na jakich pozycjach sieć się uczy, a nie tylko, jak dokładne są cele.
+
+## Najważniejsze wyniki
+
+Owce mają przy idealnej grze wygraną z każdego startu; sprawdzamy, czy sieć grająca owcami utrzyma ją przeciw idealnemu wilkowi (losującemu spośród ruchów optymalnych). Pełne tabele w `docs/sprawozdanie.md` i w notebookach.
+
+| gracz (owce) | przeszukiwanie | utrzymanie wygranej owiec, losowe pozycje testowe | przegrane z idealnym wilkiem |
+|---|---|---|---|
+| gracz losowy | brak | 45,4% | 1000 / 1000 |
+| sieć nadzorowana B_none | brak | 99,4% | 415 / 1000 |
+| sieć nadzorowana B_path (wagi pozycji decyzyjnych) | brak | 99,6% | 31 / 1000 |
+| sieć nadzorowana B_path_ft | 3 półruchy | 99,9% | 0 / 10 000 |
+| sieć RL, TD(0) | brak | 91,5% | 0 / 10 000 |
+| **sieć RL, TD(λ = 0,7) (gracz finalny)** | brak | 93,0% | 2 / 10 000 |
+
+Gracz finalny został wybrany na partiach (wybór na 10 000 partii z jednym ziarnem losowania, wynik w tabeli z drugim ziarnem). Liczby pochodzą z plików `data/*.json`.
+
+## Wymagania
+
+* macOS, Linux albo Windows;
+* [uv](https://docs.astral.sh/uv/) (menedżer środowiska Pythona); uv sam pobierze Pythona 3.12, jeśli go nie ma.
+
+Zależności (NumPy, Matplotlib, ipywidgets, JupyterLab, pytest) instaluje `uv sync`. NumPy na macOS korzysta z Accelerate.
+
+## Instalacja i uruchomienie
+
+```bash
+uv sync                 # środowisko i zależności
+uv run jupyter lab      # JupyterLab w przeglądarce
+```
+
+Na początek otwórz `notebooks/00_zagraj.ipynb` i uruchom wszystkie komórki (*Run All*). Notebook wczytuje gotowe sieci z `data/`; jeśli ich nie ma (np. świeża kopia repozytorium, w której wagi `.npz` nie są śledzone przez gita), sam rozwiązuje grę (ok. 1 s) i trenuje sieć przez self-play (ok. 2 do 3 min). Na Windowsie polecenia są takie same (PowerShell).
+
+Testy i sprawdzenie stylu:
+
+```bash
+uv run pytest           # ok. 3 s
+uvx ruff check src tests scripts
+```
+
+## Notebooki
+
+| notebook | zawartość |
+|---|---|
+| `00_zagraj` | gra z finalnym graczem w wilka i owce oraz z siecią w kółko i krzyżyk |
+| `01_siec_od_zera` | teoria (neuron, propagacja wsteczna, straty, SGD, Adam), test gradientu, XOR |
+| `02_kolko_i_krzyzyk` | rozgrzewka: minimax, sieć wartości, ocena względem idealnej gry, widget |
+| `03_wilk_i_owce_rozwiazanie` | reguły, reprezentacja bitowa, analiza wsteczna, statystyki, idealna partia |
+| `04_wilk_i_owce_nadzorowane` | uczenie nadzorowane: cele A i B, wagi, miary, mecze, uogólnianie, błędy |
+| `05_wilk_i_owce_przeszukiwanie` | dostrojenie wag, sieć z przeszukiwaniem na d półruchów, weryfikacja na 10 000 partii |
+| `06_wilk_i_owce_rl` | uczenie ze wzmocnieniem: self-play, TD(λ), krzywe uczenia, porównanie z nadzorowanym |
+
+Notebooki 03 do 06 tylko wczytują wyniki z `data/*.json` (są w repozytorium) i wagi, więc wykonują się w kilka sekund; długie obliczenia robią skrypty.
+
+## Struktura repozytorium
 
 ```
-uv sync
-uv run pytest
-uv run jupyter lab
+src/wilk/
+  nn.py              biblioteka sieci: warstwy, straty, SGD, Adam, Sequential, fit, test gradientu
+  tictactoe.py       kółko i krzyżyk: reguły, minimax, kodowanie
+  ttt_value.py       sieć wartości kółka i krzyżyka, gracze, ocena
+  ttt_widget.py      widget kółka i krzyżyka
+  wolfsheep.py       wilk i owce: reguły, reprezentacja bitowa, indeks stanu
+  wolfsheep_solve.py analiza wsteczna, osiągalność, dostęp do rozwiązania
+  ws_value.py        kodowanie 65 wejść, cele, wagi, gracze, miary (uczenie nadzorowane)
+  ws_search.py       sieć + negamax na d półruchów
+  ws_td.py           self-play i TD(λ)
+  ws_draw.py         rysowanie planszy
+  ws_widget.py       widget wilka i owiec
+tests/               testy pytest
+scripts/             skrypty eksperymentów, wyboru gracza, odtwarzania i sprawozdania
+notebooks/           notebooki 00 do 06
+data/                wyniki: *.json w repozytorium, wagi *.npz i rozwiązanie gry lokalnie
+docs/                szkic sprawozdania i rysunki
 ```
+
+## Odtwarzanie wyników
+
+```bash
+scripts/reproduce.sh            # wszystko od zera, ok. 65 do 70 min na 4 rdzeniach
+scripts/reproduce.sh --quick    # mały budżet, ok. 2 min: sprawdza, czy wszystko się spina
+```
+
+Skrypt wykonuje po kolei: rozwiązanie gry, uczenie nadzorowane (`scripts/train_supervised.py`), dostrojenie i przeszukiwanie (`search_experiments.py`, `verify_search.py`), cztery przebiegi TD(λ) równolegle (`train_td.py`), wybór finalnego gracza (`select_player.py`), wykonanie wszystkich notebooków i szkic sprawozdania (`basic_stats.py`, `make_report.py`). Wymaga basha (na Windowsie: Git Bash albo WSL).
+
+Tryb `--quick` zapisuje wyniki pod tymi samymi nazwami co tryb pełny, dlatego uruchamiaj go na czystej kopii repozytorium albo ze zmienną `WILK_DATA` wskazującą pusty katalog (`WILK_DATA=/tmp/wilk scripts/reproduce.sh --quick`). Skrypt odmówi pracy w trybie `--quick`, jeśli w `data/` są już wagi.
+
+## Sprawozdanie
+
+Szkic sprawozdania jest w `docs/sprawozdanie.md` (rysunki w `docs/figures/`). Generuje go `scripts/make_report.py` z plików JSON, więc liczby w tekście zawsze zgadzają się z wynikami. Miejsca do uzupełnienia przez autora są oznaczone `[DO UZUPEŁNIENIA]`.
