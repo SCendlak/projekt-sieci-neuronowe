@@ -6,7 +6,8 @@
 3. AI kontra AI: pełna partia RL kontra RL z animacją i demo w pętli (co najmniej 2 partie).
 4. Przewodnik „Jak sieć podjęła decyzję” w przód i w tył dla sieci RL i nadzorowanej,
    zrzut każdego kroku (``tour_rl_XX.png``, ``tour_sup_XX.png``) i przewodnik otwarty przed ruchem AI.
-5. Zrzuty ekranu do ``presentation/screenshots/`` i pomiar klatek na sekundę.
+5. Zrzuty ekranu do ``presentation/screenshots/_all/`` (najważniejsze kopiowane do
+   ``presentation/screenshots/``, patrz ``scripts/shots.py``) i pomiar klatek na sekundę.
 
 Wynik: ``presentation/screenshots/check.json``. Wymaga Playwright::
 
@@ -26,8 +27,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from shots import RESULTS, SHOTS, keep, prepare
+
 ROOT = Path(__file__).resolve().parents[1] / "presentation"
-SHOTS = ROOT / "screenshots"
 
 
 def serve() -> tuple[ThreadingHTTPServer, str]:
@@ -63,6 +65,7 @@ def human_move(page, side: str, rng: random.Random) -> None:
 
 
 def play(page, side: str, opponent: str, shots: dict, out: dict, rng: random.Random) -> None:
+    page.evaluate("document.getElementById('more-opts').open = true")  # ustawienia są pod „Więcej opcji”
     page.select_option("#opt-opponent", opponent)
     page.click("#play-wolf" if side == "wolf" else "#play-sheep")
     first_ai = True
@@ -74,6 +77,7 @@ def play(page, side: str, opponent: str, shots: dict, out: dict, rng: random.Ran
             if first_ai and "animation" in shots:
                 page.wait_for_timeout(1500)
                 out["fps_animation"] = page.evaluate("window.__app.fps(1200)")
+                out["anim_bar_visible_during_ai"] = page.locator("#anim-bar").is_visible()
                 page.screenshot(path=str(SHOTS / shots.pop("animation")))
                 if "architecture" in shots:
                     page.keyboard.press("Shift+A")
@@ -123,7 +127,7 @@ def tour(page, prefix: str, out: dict, all_shots: bool) -> None:
 
 
 def main() -> None:
-    SHOTS.mkdir(exist_ok=True)
+    prepare()
     srv, url = serve()
     out: dict = {}
     rng = random.Random(0)
@@ -232,7 +236,8 @@ def main() -> None:
         out["page_errors"] = errors
         browser.close()
     srv.shutdown()
-    (SHOTS / "check.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    out["kept_screenshots"] = keep()
+    (RESULTS / "check.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     st = out["selftest"]
     print(
         f"selftest w przeglądarce: {'OK' if st['ok'] else 'BŁĄD'} ({st['vectors']} wektorów, "

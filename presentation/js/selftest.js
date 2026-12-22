@@ -11,9 +11,16 @@ export const TOLERANCE = 1e-6;
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export function runSelftest(tv, rl, sup, solverBytes = null) {
+const N_STATES = 2301440;
+const decodeLog = (q) => (q === 0 ? 0 : 10 ** ((q - 1) / 1000));
+
+/**
+ * ``treeBytes`` (opcjonalnie, presentation/data/tree.bin): sprawdza też ruch sieci RL zapisany w drzewie ruchów
+ * (z Pythona) i spójność liczby partii: rodzic ≈ suma dzieci (kod log10 ma krok 0,23%, tolerancja 0,3%).
+ */
+export function runSelftest(tv, rl, sup, solverBytes = null, treeBytes = null) {
   const res = { vectors: tv.vectors.length, moves: 0, terminal: 0, rl_v: 0, sup_v: 0, rl_move: 0, sup_move: 0,
-    solver: 0, unrank: 0, parents: 0, type: 0, ideal_move: 0, maxDiff: 0, failures: [] };
+    solver: 0, unrank: 0, parents: 0, type: 0, ideal_move: 0, tree_rl: 0, tree_games: 0, tree_checked: 0, maxDiff: 0, failures: [] };
   const fail = (kind, v, extra) => {
     res[kind]++;
     if (res.failures.length < 10) res.failures.push({ kind, index: v.index, ...extra });
@@ -42,6 +49,17 @@ export function runSelftest(tv, rl, sup, solverBytes = null) {
       }
     }
     if (solverBytes && solverBytes[stateIndex(s)] !== v.solver) fail('solver', v, { js: solverBytes[stateIndex(s)] });
+    if (treeBytes && !v.terminal && solverBytes && solverBytes[stateIndex(s)] !== 0) {
+      const i = stateIndex(s);
+      const tot = new Uint16Array(treeBytes.buffer, treeBytes.byteOffset, N_STATES);
+      const k = treeBytes[4 * N_STATES + i];
+      if (tot[i] > 0) { // pozycja osiągalna
+        res.tree_checked++;
+        if (k === 255 || !same(moves[k], v.rl_move)) fail('tree_rl', v, { js: k === 255 ? null : moves[k], py: v.rl_move });
+        const sum = moves.reduce((a, m) => a + decodeLog(tot[stateIndex(apply(s, m))]), 0);
+        if (Math.abs(sum / decodeLog(tot[i]) - 1) > 3e-3) fail('tree_games', v, { parent: decodeLog(tot[i]), sum });
+      }
+    }
     if (solverBytes && v.type !== undefined) {
       const t = positionType(s, solverBytes);
       if (t !== v.type) fail('type', v, { js: t, py: v.type });
@@ -51,7 +69,8 @@ export function runSelftest(tv, rl, sup, solverBytes = null) {
       }
     }
   }
-  res.ok = ['moves', 'terminal', 'rl_v', 'sup_v', 'rl_move', 'sup_move', 'solver', 'unrank', 'parents', 'type', 'ideal_move']
+  res.ok = ['moves', 'terminal', 'rl_v', 'sup_v', 'rl_move', 'sup_move', 'solver', 'unrank', 'parents', 'type', 'ideal_move',
+    'tree_rl', 'tree_games']
     .every((k) => res[k] === 0);
   return res;
 }

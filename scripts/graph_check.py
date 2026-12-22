@@ -6,7 +6,8 @@ najechaniem i kliknięciem punktu oraz wszystkimi nakładkami, poziom C z przybl
 mini plansz, najechaniem i kliknięciem węzła (także z nakładką strategii sieci RL), wariant
 sieci za wilka, poziom D (policzalność), powrót do gry. Kl./s mierzone przy przesuwaniu i
 metodą ``bench`` (60 pełnych przerysowań w kolejnych klatkach). Zrzuty do
-``presentation/screenshots/graph_*.png``, wynik do ``presentation/screenshots/graph_check.json``.
+``presentation/screenshots/_all/graph_*.png`` (wybrane kopiowane wyżej, ``scripts/shots.py``),
+wynik do ``presentation/screenshots/graph_check.json``.
 
     uv run --with playwright playwright install chromium firefox    # raz
     uv run --with playwright python scripts/graph_check.py
@@ -24,8 +25,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from shots import RESULTS, SHOTS, keep, prepare
+
 ROOT = Path(__file__).resolve().parents[1] / "presentation"
-SHOTS = ROOT / "screenshots"
 
 
 def serve() -> tuple[ThreadingHTTPServer, str]:
@@ -196,7 +198,7 @@ def run(browser_type, name: str, url: str) -> dict:
 
 
 def main() -> None:
-    SHOTS.mkdir(exist_ok=True)
+    prepare()
     srv, url = serve()
     results = []
     with sync_playwright() as p:
@@ -205,7 +207,8 @@ def main() -> None:
             results.append(r)
             print(json.dumps(r, ensure_ascii=False))
     srv.shutdown()
-    (SHOTS / "graph_check.json").write_text(json.dumps(results, indent=1, ensure_ascii=False))
+    keep()
+    (RESULTS / "graph_check.json").write_text(json.dumps(results, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":

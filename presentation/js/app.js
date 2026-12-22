@@ -9,6 +9,7 @@ import { Net, netMoveScores, argmaxMove } from './net.js';
 import { searchMoveScores } from './search.js';
 import { runSelftest } from './selftest.js';
 import { GraphView } from './graph.js';
+import { TreeView } from './tree.js';
 import { Tour } from './tour.js';
 import { NetViz, fmt } from './viz.js';
 
@@ -102,7 +103,14 @@ function buildBoard() {
   }
 }
 
+/** Pauza i krok tylko kontekstowo: mały pasek przy scenie, gdy AI animuje ruch albo animacja stoi. */
+function updateAnimBar() {
+  const show = app.phase === 'ai' || app.anim.paused || app.anim.step;
+  $('anim-bar').classList.toggle('hidden', !show);
+}
+
 function renderBoard(extra = {}) {
+  updateAnimBar();
   const s = extra.state || app.state;
   const sheep = new Set(s ? sheepSquares(s.sheep) : []);
   const targets = new Set(extra.targets || []);
@@ -176,7 +184,8 @@ function doMove(m) {
 // --- animacja ------------------------------------------------------------------------
 
 function nextFrame() { return new Promise((r) => requestAnimationFrame(r)); }
-const halted = () => app.anim.paused || (app.tour && app.tour.active) || (app.graph && app.graph.active);
+const halted = () => app.anim.paused || (app.tour && app.tour.active) || (app.graph && app.graph.active)
+  || (app.tree && app.tree.active);
 
 async function waitWhile(cond, gameId) {
   while (cond() && gameId === app.gameId) await nextFrame();
@@ -418,7 +427,8 @@ function updateMatchup() {
 }
 
 /**
- * Nowa partia. opts: { mode: 'human' | 'aivai', side (dla człowieka), opponent, wolf, sheep, col, first }.
+ * Nowa partia. opts: { mode: 'human' | 'aivai', side (dla człowieka), opponent, wolf, sheep, col, first,
+ * state (pozycja startowa, np. z drzewa ruchów) }.
  */
 function startGame(opts = {}) {
   app.gameId++;
@@ -431,7 +441,7 @@ function startGame(opts = {}) {
     const opp = opts.opponent ?? $('opt-opponent').value;
     app.players = opts.side === WOLF ? { [WOLF]: 'human', [SHEEP]: opp } : { [WOLF]: opp, [SHEEP]: 'human' };
   }
-  app.state = initialState(app.startCol, app.first);
+  app.state = opts.state ?? initialState(app.startCol, app.first);
   app.seen.add(stateIndex(app.state));
   app.phase = 'play';
   app.plies = 0;
@@ -589,6 +599,7 @@ function openTour() {
   app.tourTrace = data.trace;
   caption('<b>Przewodnik</b>: spacja albo → dalej, ← wstecz, Esc wyjście.');
   app.tour.start(data);
+  updateTabs();
 }
 
 function applyTourStep(step) {
@@ -628,13 +639,75 @@ function closeTour() {
 function toggleGraph() {
   if (app.graph.active) { closeGraph(); return; }
   if (app.tour.active) app.tour.close();
-  $('btn-graph').classList.add('on');
+  if (app.tree.active) closeTree();
   app.graph.open();
+  updateTabs();
 }
 
 function closeGraph() {
   app.graph.close();
-  $('btn-graph').classList.remove('on');
+  app.graph.unload(); // 1,79 mln punktów nie zostaje w pamięci po zamknięciu widoku
+  updateTabs();
+}
+
+// --- drzewo ruchów ------------------------------------------------------------------
+
+function toggleTree() {
+  if (app.tree.active) { closeTree(); return; }
+  if (app.tour.active) app.tour.close();
+  if (app.graph.active) closeGraph();
+  app.tree.open().then(updateTabs);
+  updateTabs();
+}
+
+function closeTree() {
+  app.tree.close();
+  updateTabs();
+}
+
+/** Strona, za którą gra sieć w bieżącej partii (domyślnie owce). */
+function netSide() {
+  if (app.mode === 'human' && app.phase !== 'start') return app.players[WOLF] === 'human' ? SHEEP : WOLF;
+  if (app.players[SHEEP] === 'rl') return SHEEP;
+  if (app.players[WOLF] === 'rl') return WOLF;
+  return SHEEP;
+}
+
+function playFrom(state, side) {
+  closeTree();
+  startGame({ mode: 'human', side, state });
+}
+
+// --- zakładki, menu, pomoc -----------------------------------------------------------
+
+function updateTabs() {
+  const tour = app.tour && app.tour.active;
+  const tree = app.tree && app.tree.active;
+  const graph = app.graph && app.graph.active;
+  $('tab-game').classList.toggle('on', !tour && !tree && !graph);
+  $('btn-arch').classList.toggle('on', !!tour);
+  $('btn-tree').classList.toggle('on', !!tree);
+  $('btn-graph').classList.toggle('on', !!graph);
+}
+
+/** Zakładka „Gra”: zamyka przewodnik, drzewo i graf. */
+function showGame() {
+  if (app.tour.active) app.tour.close();
+  if (app.tree.active) closeTree();
+  if (app.graph.active) closeGraph();
+  updateTabs();
+}
+
+function toggleMenu(force) {
+  const on = force ?? $('menu').classList.contains('hidden');
+  $('menu').classList.toggle('hidden', !on);
+  $('btn-menu').classList.toggle('on', on);
+}
+
+function toggleHelp(force) {
+  const on = force ?? $('help').classList.contains('hidden');
+  $('help').classList.toggle('hidden', !on);
+  toggleMenu(false);
 }
 
 // --- sterowanie ----------------------------------------------------------------------
@@ -642,6 +715,7 @@ function closeGraph() {
 function toggle(btn, key) {
   app.anim[key] = !app.anim[key];
   $(btn).classList.toggle('on', app.anim[key]);
+  updateAnimBar();
 }
 
 function bindControls() {
@@ -662,15 +736,41 @@ function bindControls() {
     renderBoard();
     if (app.lastScored) renderBars(app.lastScored, -1, app.lastChosen);
   });
-  $('btn-arch').addEventListener('click', (e) => (e.shiftKey ? setArch(!app.arch) : openTour()));
+  $('btn-arch').addEventListener('click', (e) => {
+    if (e.shiftKey) { setArch(!app.arch); return; }
+    if (app.tree.active) closeTree();
+    if (app.graph.active) closeGraph();
+    openTour();
+  });
+  $('tab-game').addEventListener('click', showGame);
+  $('btn-tree').addEventListener('click', toggleTree);
   $('btn-graph').addEventListener('click', toggleGraph);
+  $('btn-menu').addEventListener('click', () => toggleMenu());
+  $('btn-archview').addEventListener('click', () => { showGame(); setArch(!app.arch); toggleMenu(false); });
   $('btn-reset').addEventListener('click', () => app.viz.resetView());
   $('btn-full').addEventListener('click', fullscreen);
+  $('btn-help').addEventListener('click', () => toggleHelp(true));
+  $('help-close').addEventListener('click', () => toggleHelp(false));
+  document.addEventListener('pointerdown', (e) => {
+    if (!$('menu').classList.contains('hidden') && !e.target.closest('#menu') && !e.target.closest('#btn-menu')) toggleMenu(false);
+  });
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox')) return;
     const k = e.key.toLowerCase();
+    if (e.key === '?') { toggleHelp(); return; }
+    if (!$('help').classList.contains('hidden') || !$('menu').classList.contains('hidden')) {
+      if (e.key === 'Escape') { toggleHelp(false); toggleMenu(false); }
+      return;
+    }
+    if (app.tree.active) {
+      if (k === 'f') fullscreen();
+      else if (k === 'g') toggleGraph();
+      else app.tree.key(e);
+      return;
+    }
     if (app.graph.active) {
       if (k === 'f') fullscreen();
+      else if (k === 't') toggleTree();
       else app.graph.key(e);
       return;
     }
@@ -691,6 +791,7 @@ function bindControls() {
     else if (k === 'a') openTour();
     else if (k === 'd') toggleDemo();
     else if (k === 'g') toggleGraph();
+    else if (k === 't') toggleTree();
     else if (k === 'p') toggle('btn-pause', 'paused');
     else if (k === 'k') toggle('btn-step', 'step');
     else if (k === 'i') $('btn-ideal').click();
@@ -721,7 +822,9 @@ async function main() {
     $('selftest').classList.remove('hidden');
     const tv = await loadJSON('testvectors.json');
     const t0 = performance.now();
-    const res = runSelftest(tv, app.nets.rl, app.nets.sup, app.solver);
+    let tree = null;
+    try { const r = await fetch('data/tree.bin'); if (r.ok) tree = new Uint8Array(await r.arrayBuffer()); } catch { tree = null; }
+    const res = runSelftest(tv, app.nets.rl, app.nets.sup, app.solver, tree);
     res.seconds = (performance.now() - t0) / 1000;
     $('selftest-out').textContent = `${res.ok ? 'OK' : 'BŁĄD'}\n${JSON.stringify(res, null, 1)}`;
     document.title = res.ok ? 'SELFTEST OK' : 'SELFTEST BŁĄD';
@@ -729,13 +832,26 @@ async function main() {
     return;
   }
   app.viz = new NetViz($('viz'), $('labels'));
-  app.tour = new Tour({ applyStep: applyTourStep, onClose: closeTour });
+  app.tour = new Tour({ applyStep: applyTourStep, onClose: () => { closeTour(); updateTabs(); } });
   app.graph = new GraphView({
     solver: () => app.solver,
     gameStates: () => [...app.history.map((h) => h.state), app.state].filter(Boolean),
     sessionStates: () => app.seen,
     rlMove: (s) => { const sc = netMoveScores(app.nets.rl, s); return sc[argmaxMove(sc)].move; },
     close: closeGraph,
+  });
+  app.tree = new TreeView({
+    solver: () => app.solver,
+    rlMove: (s) => { const sc = netMoveScores(app.nets.rl, s); return sc[argmaxMove(sc)].move; },
+    netScore: (s, m) => {
+      const child = apply(s, m);
+      if (isTerminal(child)) return winner(child) === s.turn ? 1 : -1;
+      return -app.nets.rl.value(child);
+    },
+    gameStates: () => (app.phase === 'start' ? [] : [...app.history.map((h) => h.state), app.state].filter(Boolean)),
+    netSide,
+    playFrom,
+    close: closeTree,
   });
   bindControls();
   renderArch();
@@ -754,6 +870,11 @@ async function main() {
         zoom: (f) => app.graph.zoomAt((app.graph.W - 400) / 2, app.graph.H / 2, f),
         bench: (n) => app.graph.bench(n),
       },
+      tree: {
+        open: async () => { if (!app.tree.active) toggleTree(); while (!app.tree.loaded) await nextFrame(); },
+        view: () => app.tree, fps: (ms) => app.tree.fps(ms),
+      },
+      menu: toggleMenu, help: toggleHelp, index: stateIndex,
       tour: { open: openTour, next: () => app.tour.next(), prev: () => app.tour.prev(), close: () => app.tour.close(),
         step: () => app.tour.i, count: () => app.tour.steps.length, active: () => app.tour.active },
     };

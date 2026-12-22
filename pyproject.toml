@@ -40,4 +40,4 @@ ignore = ["E731"]
 "scripts/make_report.py" = ["E501"]  # szablon tekstu: długie akapity markdown
 
 [tool.ruff.lint.isort]
-known-first-party = ["wilk", "verify_search", "select_player", "train_td"]
+known-first-party = ["wilk", "verify_search", "select_player", "train_td", "shots", "graph_check"]

@@ -493,8 +493,26 @@ export class GraphView {
   close() {
     this.active = false;
     this.cut = 0;
+    this.animating = false;
     this.root.classList.add('hidden');
     this.tip.classList.add('hidden');
+  }
+
+  /** Zwolnienie danych (ok. 60 MB w tablicach i buforach GPU); przy następnym otwarciu wczytujemy je od nowa. */
+  unload() {
+    if (!this.loaded) return;
+    const gl = this.gl;
+    if (gl) {
+      for (const b of [this.bufPos, this.bufAttr, ...Object.values(this.hiBuf || {}).map((x) => x.buf),
+        ...Object.values(this.lineBufs || {}).flatMap((x) => [x.pos, x.col])]) gl.deleteBuffer(b);
+      gl.deleteProgram(this.prog);
+      gl.deleteProgram(this.lineProg);
+    }
+    for (const k of ['idx', 'flags', 'pos', 'attr', 'pointOf', 'hiLists', 'hiBuf', 'lineBufs', 'band', 'meta', 'idealSet',
+      '_sankey', '_groups', '_where', 'selInfo']) this[k] = null;
+    this.selected = null;
+    this.hover = null;
+    this.loaded = false;
   }
 
   setLevel(level) {
