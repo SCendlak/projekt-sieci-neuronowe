@@ -1,0 +1,284 @@
+{
+ "seed_b": 8002,
+ "games": 10000,
+ "runs": {
+  "lam0": {
+   "keep_win_sheep": 0.9145888594164456,
+   "keep_win_wolf": 0.9983,
+   "keep_win_sheep_decision": 0.9323489932885906,
+   "sheep_vs_det": 8,
+   "sheep_vs_ideal": 1000,
+   "n_sheep": 1000,
+   "n_wolf": 1000,
+   "wolf_vs_eps_0.05": 446,
+   "wolf_vs_eps_0.1": 717,
+   "wolf_vs_eps_0.3": 940,
+   "coverage_decision": 0.5968830445975092,
+   "train_seconds": 1200.1927000839496,
+   "seed": 0,
+   "losses_d1": 0,
+   "ci95_d1": [
+    0.0,
+    0.00038399837673212995
+   ],
+   "losses_d3": 0,
+   "ci95_d3": [
+    0.0,
+    0.00038399837673212995
+   ],
+   "tag": "lam0",
+   "seconds": 14.681136000028346
+  },
+  "lam0_s1": {
+   "keep_win_sheep": 0.9074270557029178,
+   "keep_win_wolf": 0.9985,
+   "keep_win_sheep_decision": 0.931006711409396,
+   "sheep_vs_det": 5,
+   "sheep_vs_ideal": 962,
+   "n_sheep": 1000,
+   "n_wolf": 1000,
+   "wolf_vs_eps_0.05": 488,
+   "wolf_vs_eps_0.1": 744,
+   "wolf_vs_eps_0.3": 976,
+   "coverage_decision": 0.5760731927920406,
+   "train_seconds": 645.7591918858234,
+   "seed": 1,
+   "losses_d1": 451,
+   "ci95_d1": [
+    0.04120432661952687,
+    0.04934503510362403
+   ],
+   "losses_d3": 591,
+   "ci95_d3": [
+    0.05464526608272488,
+    0.06389334368587753
+   ],
+   "tag": "lam0_s1",
+   "seconds": 15.347525584045798
+  },
+  "lam0_s2": {
+   "keep_win_sheep": 0.9173740053050398,
+   "keep_win_wolf": 0.9978,
+   "keep_win_sheep_decision": 0.9436241610738255,
+   "sheep_vs_det": 8,
+   "sheep_vs_ideal": 1000,
+   "n_sheep": 1000,
+   "n_wolf": 1000,
+   "wolf_vs_eps_0.05": 465,
+   "wolf_vs_eps_0.1": 746,
+   "wolf_vs_eps_0.3": 982,
+   "coverage_decision": 0.5832324497321366,
+   "train_seconds": 640.4335807293537,
+   "seed": 2,
+   "losses_d1": 8,
+   "ci95_d1": [
+    0.00040543371780303724,
+    0.0015779502615263213
+   ],
+   "losses_d3": 0,
+   "ci95_d3": [
+    0.0,
+    0.00038399837673212995
+   ],
+   "tag": "lam0_s2",
+   "seconds": 14.926195208972786
+  },
+  "lam0.7": {
+   "keep_win_sheep": 0.9303713527851459,
+   "keep_win_wolf": 0.9976,
+   "keep_win_sheep_decision": 0.9540939597315437,
+   "sheep_vs_det": 8,
+   "sheep_vs_ideal": 1000,
+   "n_sheep": 1000,
+   "n_wolf": 1000,
+   "wolf_vs_eps_0.05": 484,
+   "wolf_vs_eps_0.1": 733,
+   "wolf_vs_eps_0.3": 985,
+   "coverage_decision": 0.6274055520768107,
+   "train_seconds": 1188.4510234905756,
+   "seed": 0,
+   "losses_d1": 2,
+   "ci95_d1": [
+    5.4848926828014266e-05,
+    0.0007289958505534229
+   ],
+   "losses_d3": 0,
+   "ci95_d3": [
+    0.0,
+    0.00038399837673212995
+   ],
+   "tag": "lam0.7",
+   "seconds": 13.129541333008092
+  },
+  "lam0.7_s1": {
+   "keep_win_sheep": 0.9336870026525199,
+   "keep_win_wolf": 0.998,
+   "keep_win_sheep_decision": 0.9519463087248322,
+   "sheep_vs_det": 8,
+   "sheep_vs_ideal": 992,
+   "n_sheep": 1000,
+   "n_wolf": 1000,
+   "wolf_vs_eps_0.05": 486,
+   "wolf_vs_eps_0.1": 737,
+   "wolf_vs_eps_0.3": 981,
+   "coverage_decision": 0.5747721422110902,
+   "train_seconds": 637.9915066228132,
+   "seed": 1,
+   "losses_d1": 51,
+   "ci95_d1": [
+    0.003881311075248742,
+    0.006698770518040723
+   ],
+   "losses_d3": 0,
+   "ci95_d3": [
+    0.0,
+    0.00038399837673212995
+   ],
+   "tag": "lam0.7_s1",
+   "seconds": 14.489941041974816
+  },
+  "lam0.7_s2": {
+   "keep_win_sheep": 0.9371352785145889,
+   "keep_win_wolf": 0.9978,
+   "keep_win_sheep_decision": 0.9562416107382551,
+   "sheep_vs_det": 8,
+   "sheep_vs_ideal": 1000,
+   "n_sheep": 1000,
+   "n_wolf": 1000,
+   "wolf_vs_eps_0.05": 468,
+   "wolf_vs_eps_0.1": 737,
+   "wolf_vs_eps_0.3": 981,
+   "coverage_decision": 0.6270855075488764,
+   "train_seconds": 620.9201035305159,
+   "seed": 2,
+   "losses_d1": 0,
+   "ci95_d1": [
+    0.0,
+    0.00038399837673212995
+   ],
+   "losses_d3": 0,
+   "ci95_d3": [
+    0.0,
+    0.00038399837673212995
+   ],
+   "tag": "lam0.7_s2",
+   "seconds": 12.971478542021941
+  }
+ },
+ "summary": {
+  "0": {
+   "keep_win_sheep": {
+    "mean": 0.913129973474801,
+    "min": 0.9074270557029178,
+    "max": 0.9173740053050398
+   },
+   "keep_win_wolf": {
+    "mean": 0.9982000000000001,
+    "min": 0.9978,
+    "max": 0.9985
+   },
+   "keep_win_sheep_decision": {
+    "mean": 0.9356599552572707,
+    "min": 0.931006711409396,
+    "max": 0.9436241610738255
+   },
+   "sheep_vs_det": {
+    "mean": 7.0,
+    "min": 5.0,
+    "max": 8.0
+   },
+   "sheep_vs_ideal": {
+    "mean": 987.3333333333334,
+    "min": 962.0,
+    "max": 1000.0
+   },
+   "wolf_vs_eps_0.05": {
+    "mean": 466.3333333333333,
+    "min": 446.0,
+    "max": 488.0
+   },
+   "wolf_vs_eps_0.1": {
+    "mean": 735.6666666666666,
+    "min": 717.0,
+    "max": 746.0
+   },
+   "wolf_vs_eps_0.3": {
+    "mean": 966.0,
+    "min": 940.0,
+    "max": 982.0
+   },
+   "losses_d1": {
+    "mean": 153.0,
+    "min": 0.0,
+    "max": 451.0
+   },
+   "losses_d3": {
+    "mean": 197.0,
+    "min": 0.0,
+    "max": 591.0
+   },
+   "coverage_decision": {
+    "mean": 0.5853962290405622,
+    "min": 0.5760731927920406,
+    "max": 0.5968830445975092
+   }
+  },
+  "0.7": {
+   "keep_win_sheep": {
+    "mean": 0.9337312113174182,
+    "min": 0.9303713527851459,
+    "max": 0.9371352785145889
+   },
+   "keep_win_wolf": {
+    "mean": 0.9978000000000001,
+    "min": 0.9976,
+    "max": 0.998
+   },
+   "keep_win_sheep_decision": {
+    "mean": 0.9540939597315435,
+    "min": 0.9519463087248322,
+    "max": 0.9562416107382551
+   },
+   "sheep_vs_det": {
+    "mean": 8.0,
+    "min": 8.0,
+    "max": 8.0
+   },
+   "sheep_vs_ideal": {
+    "mean": 997.3333333333334,
+    "min": 992.0,
+    "max": 1000.0
+   },
+   "wolf_vs_eps_0.05": {
+    "mean": 479.3333333333333,
+    "min": 468.0,
+    "max": 486.0
+   },
+   "wolf_vs_eps_0.1": {
+    "mean": 735.6666666666666,
+    "min": 733.0,
+    "max": 737.0
+   },
+   "wolf_vs_eps_0.3": {
+    "mean": 982.3333333333334,
+    "min": 981.0,
+    "max": 985.0
+   },
+   "losses_d1": {
+    "mean": 17.666666666666668,
+    "min": 0.0,
+    "max": 51.0
+   },
+   "losses_d3": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "coverage_decision": {
+    "mean": 0.609754400612259,
+    "min": 0.5747721422110902,
+    "max": 0.6274055520768107
+   }
+  }
+ }
+}
