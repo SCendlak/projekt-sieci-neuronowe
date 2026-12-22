@@ -1,0 +1,79 @@
+{
+ "model": "ws_value_B_path_ft.npz",
+ "games_per_depth": 200,
+ "games": {
+  "roots": 3388,
+  "by_depth": [
+   {
+    "depth": 1,
+    "leaves": 15456,
+    "leaf_side": "wilk",
+    "leaf_sign_acc": 0.9866071428571429,
+    "keep_win_sheep": 0.9991145218417946
+   },
+   {
+    "depth": 2,
+    "leaves": 28214,
+    "leaf_side": "owce",
+    "leaf_sign_acc": 0.9707591975614943,
+    "keep_win_sheep": 0.987603305785124
+   },
+   {
+    "depth": 3,
+    "leaves": 72800,
+    "leaf_side": "wilk",
+    "leaf_sign_acc": 0.9917032967032967,
+    "keep_win_sheep": 0.9997048406139315
+   },
+   {
+    "depth": 4,
+    "leaves": 97816,
+    "leaf_side": "owce",
+    "leaf_sign_acc": 0.9775496851230883,
+    "keep_win_sheep": 0.9973435655253837
+   }
+  ],
+  "all_nodes_sign_acc_wilk": 0.9917096738772373,
+  "all_nodes_wilk": 72856,
+  "all_nodes_sign_acc_owce": 0.9775689479060266,
+  "all_nodes_owce": 97900
+ },
+ "test": {
+  "roots": 7540,
+  "by_depth": [
+   {
+    "depth": 1,
+    "leaves": 37108,
+    "leaf_side": "wilk",
+    "leaf_sign_acc": 0.9881157701843268,
+    "keep_win_sheep": 0.9960212201591512
+   },
+   {
+    "depth": 2,
+    "leaves": 63669,
+    "leaf_side": "owce",
+    "leaf_sign_acc": 0.9741789567921595,
+    "keep_win_sheep": 0.9901856763925729
+   },
+   {
+    "depth": 3,
+    "leaves": 155684,
+    "leaf_side": "wilk",
+    "leaf_sign_acc": 0.9946429947843066,
+    "keep_win_sheep": 0.9988063660477453
+   },
+   {
+    "depth": 4,
+    "leaves": 243789,
+    "leaf_side": "owce",
+    "leaf_sign_acc": 0.9840969034698038,
+    "keep_win_sheep": 0.9969496021220159
+   }
+  ],
+  "all_nodes_sign_acc_wilk": 0.9942351417641898,
+  "all_nodes_wilk": 167567,
+  "all_nodes_sign_acc_owce": 0.984063558279333,
+  "all_nodes_owce": 256017
+ },
+ "seconds": 6.522676374996081
+}
