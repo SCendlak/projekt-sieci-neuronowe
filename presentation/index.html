@@ -26,7 +26,8 @@
       <button id="btn-pause" title="pauza (P)">⏸ Pauza</button>
       <button id="btn-step" title="krok po kroku (K), następny etap: spacja">⏭ Krok</button>
       <button id="btn-ideal" title="ocena idealna z solvera (I)">✔ Ocena idealna</button>
-      <button id="btn-arch" title="architektura sieci (A)">🧠 Architektura</button>
+      <button id="btn-demo" title="AI kontra AI w pętli (D)">🔁 Demo</button>
+      <button id="btn-arch" title="przewodnik: jak sieć podjęła decyzję (A); statyczna architektura: Shift+A">🧠 Jak sieć decyduje</button>
       <button id="btn-reset" title="reset widoku (R)">⟲ Widok</button>
       <button id="btn-full" title="pełny ekran (F)">⛶</button>
       <button id="btn-new" title="nowa gra (N)">Nowa gra</button>
@@ -85,6 +86,26 @@
       <div class="big-buttons">
         <button id="play-wolf" class="big">🐺 Gram wilkiem</button>
         <button id="play-sheep" class="big">🐑 Gram owcami</button>
+      </div>
+      <div class="ai-box">
+        <label>Wilk
+          <select id="ai-wolf">
+            <option value="rl" selected>sieć RL</option>
+            <option value="sup">sieć nadzorowana + przeszukiwanie (3)</option>
+            <option value="ideal">gracz idealny (rozwiązanie gry)</option>
+            <option value="random">gracz losowy</option>
+          </select>
+        </label>
+        <label>Owce
+          <select id="ai-sheep">
+            <option value="rl" selected>sieć RL</option>
+            <option value="sup">sieć nadzorowana + przeszukiwanie (3)</option>
+            <option value="ideal">gracz idealny (rozwiązanie gry)</option>
+            <option value="random">gracz losowy</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="opt-demo"> demo w pętli</label>
+        <button id="play-ai" class="big secondary">🤖 AI kontra AI</button>
       </div>
       <p class="rules">Owce idą po skosie do przodu, wilk po skosie w każdą stronę. Wilk wygrywa, gdy dojdzie do dolnego wiersza. Owce wygrywają, gdy zamkną wilka.</p>
       <div id="loading">Wczytywanie sieci…</div>

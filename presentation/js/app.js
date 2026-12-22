@@ -1,22 +1,36 @@
-// Aplikacja prezentacyjna: gra człowieka z siecią i animacja sieci przy ruchu AI.
+// Aplikacja prezentacyjna: gra człowieka z siecią albo AI kontra AI, animacja sieci przy ruchu AI
+// i przewodnik krok po kroku po decyzji sieci.
 
 import {
   WOLF, SHEEP, SIDE_NAMES, coords, square, initialState, legalMoves, apply, winner, isTerminal,
-  sheepSquares, stateIndex, moveName, squareName,
+  sheepSquares, stateIndex, moveName, squareName, START_COLUMNS,
 } from './game.js';
 import { Net, netMoveScores, argmaxMove } from './net.js';
 import { searchMoveScores } from './search.js';
 import { runSelftest } from './selftest.js';
+import { Tour } from './tour.js';
 import { NetViz, fmt } from './viz.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const STAGE_MS = [0, 110, 280, 600, 1200]; // czas jednego etapu (4 etapy na ruch) dla poziomów szybkości
+const DEMO_PAUSE_MS = params.has('test') ? 600 : 3500;
+
+// gracze: człowiek, sieci (z animacją) i gracze bez sieci
+const PLAYERS = {
+  human: { label: 'człowiek' },
+  rl: { label: 'sieć RL', net: 'rl' },
+  sup: { label: 'sieć nadzorowana + przeszukiwanie', net: 'sup' },
+  ideal: { label: 'gracz idealny', info: 'wybiera ruch z rozwiązania gry, bez sieci' },
+  random: { label: 'gracz losowy', info: 'wybiera losowy legalny ruch, bez sieci' },
+};
 
 const app = {
-  nets: {}, solver: null, viz: null, state: null, human: SHEEP, opponent: 'rl', phase: 'start',
-  selected: null, lastMove: null, plies: 0, moments: [], history: [],
-  anim: { paused: false, step: false, speed: 2, waiters: [] }, ideal: false, arch: false, lastEvaluated: null,
+  nets: {}, solver: null, facts: {}, viz: null, tour: null, state: null, phase: 'start', mode: 'human',
+  players: { [WOLF]: 'rl', [SHEEP]: 'human' }, startCol: 7, first: 'wolf', gameId: 0, demo: false,
+  stats: { [WOLF]: 0, [SHEEP]: 0 }, selected: null, lastMove: null, plies: 0, moments: [], history: [],
+  anim: { paused: false, step: false, speed: 2, waiters: [] }, ideal: false, arch: false,
+  lastEvaluated: null, lastScored: null, lastChosen: -1, lastDecision: null,
 };
 
 // --- dane ----------------------------------------------------------------------------
@@ -31,21 +45,23 @@ async function load() {
   const [rl, sup] = await Promise.all([loadJSON('model_rl.json'), loadJSON('model_sup.json')]);
   app.nets.rl = new Net(rl);
   app.nets.sup = new Net(sup);
+  try { app.facts = await loadJSON('facts.json'); } catch { app.facts = {}; }
   try {
     const r = await fetch('data/solver.bin');
     if (r.ok) app.solver = new Int8Array(await r.arrayBuffer());
   } catch { app.solver = null; }
-  if (!app.solver) $('btn-ideal').classList.add('hidden');
+  if (!app.solver) {
+    $('btn-ideal').classList.add('hidden');
+    for (const sel of [$('ai-wolf'), $('ai-sheep')]) sel.querySelector('option[value="ideal"]').remove();
+  }
 }
 
-function opponentInfo() {
-  const net = app.nets[app.opponent];
-  const depth = net.info.depth;
-  const label = app.opponent === 'rl'
-    ? `sieć RL${depth === 1 ? '' : ` + przeszukiwanie (${depth})`}`
-    : `sieć nadzorowana + przeszukiwanie (${depth})`;
-  return { net, depth, label };
-}
+const netOf = (ptype) => app.nets[PLAYERS[ptype].net];
+const depthOf = (ptype) => netOf(ptype).info.depth;
+const playerLabel = (ptype) => {
+  const p = PLAYERS[ptype];
+  return p.net ? `${p.label}${depthOf(ptype) > 1 ? ` (${depthOf(ptype)} półruchy)` : ''}` : p.label;
+};
 
 /** Wynik idealnej gry z solvera: { v: ±1 dla strony na ruchu, d: półruchy do końca } albo null. */
 function ideal(s) {
@@ -85,14 +101,15 @@ function buildBoard() {
 }
 
 function renderBoard(extra = {}) {
-  const s = app.state;
+  const s = extra.state || app.state;
   const sheep = new Set(s ? sheepSquares(s.sheep) : []);
   const targets = new Set(extra.targets || []);
+  const last = extra.state ? extra.last || null : app.lastMove;
   for (const el of document.querySelectorAll('.cell.dark')) {
     const sq = Number(el.dataset.sq);
-    el.classList.toggle('sel', app.selected === sq);
+    el.classList.toggle('sel', !extra.state && app.selected === sq);
     el.classList.toggle('target', targets.has(sq));
-    el.classList.toggle('last', !!app.lastMove && app.lastMove.includes(sq));
+    el.classList.toggle('last', !!last && last.includes(sq));
     el.classList.toggle('chosen', !!extra.chosen && extra.chosen.includes(sq));
     let html = '';
     if (s && sheep.has(sq)) html = '<div class="piece sheep">🐑</div>';
@@ -101,7 +118,8 @@ function renderBoard(extra = {}) {
   }
   const info = $('turn-info');
   if (!s || app.phase === 'start') { info.textContent = ''; return; }
-  const who = s.turn === app.human ? 'Twój ruch' : 'Ruch sieci';
+  const ptype = app.players[s.turn];
+  const who = ptype === 'human' ? 'Twój ruch' : `Ruch: ${playerLabel(ptype)}`;
   let txt = `${who} (${SIDE_NAMES[s.turn]}), półruch ${app.plies + 1}`;
   const id = app.ideal ? ideal(s) : null;
   if (id) txt += ` · idealnie: ${s.turn === WOLF ? (id.v > 0 ? 'wilk wygrywa' : 'wilk przegrywa') : (id.v > 0 ? 'owce wygrywają' : 'owce przegrywają')} w ${plies(id.d)}`;
@@ -110,6 +128,7 @@ function renderBoard(extra = {}) {
 
 const caption = (html) => { $('caption').innerHTML = `<span>${html}</span>`; };
 const pieceName = (s) => (s.turn === WOLF ? 'wilk' : 'owca');
+const sideGen = (side) => (side === WOLF ? 'wilka' : 'owiec');
 const plies = (n) => `${n} ${n === 1 ? 'półruch' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'półruchy' : 'półruchów'}`;
 const winsVerb = (side) => (side === WOLF ? 'wygrywa wilk' : 'wygrywają owce');
 
@@ -121,7 +140,7 @@ function humanTargets() {
 }
 
 function onSquare(sq) {
-  if (app.phase !== 'human') return;
+  if (app.phase !== 'human' || app.tour.active) return;
   const moves = legalMoves(app.state);
   if (app.selected !== null && moves.some((m) => m[0] === app.selected && m[1] === sq)) {
     humanMove([app.selected, sq]);
@@ -139,7 +158,7 @@ function humanMove(m) {
     app.moments.push({ ply: app.plies + 1, move: m, before: before.d, after: after.d });
   }
   doMove(m);
-  if (!checkEnd()) aiTurn();
+  runLoop(app.gameId);
 }
 
 function doMove(m) {
@@ -154,17 +173,24 @@ function doMove(m) {
 // --- animacja ------------------------------------------------------------------------
 
 function nextFrame() { return new Promise((r) => requestAnimationFrame(r)); }
+const halted = () => app.anim.paused || (app.tour && app.tour.active);
 
-async function tween(ms, f) {
+async function waitWhile(cond, gameId) {
+  while (cond() && gameId === app.gameId) await nextFrame();
+}
+
+/** Animacja przez ``ms``; wstrzymana przy pauzie i w przewodniku; przerywana przy nowej grze. */
+async function tween(ms, f, gameId) {
   let elapsed = 0;
   let last = performance.now();
   for (;;) {
     const now = await nextFrame();
-    if (!app.anim.paused) elapsed += now - last;
+    if (gameId !== app.gameId) return false;
+    if (!halted()) elapsed += now - last;
     last = now;
-    const t = Math.min(1, elapsed / ms);
+    const t = ms > 0 ? Math.min(1, elapsed / ms) : 1;
     f(t);
-    if (t >= 1) return;
+    if (t >= 1) return true;
   }
 }
 
@@ -172,27 +198,27 @@ function waitStep() {
   return new Promise((r) => app.anim.waiters.push(r));
 }
 
-/** Etapy k..4 animacji przebiegu sieci (0: wejście, 1–3: kolejne warstwy). */
-async function playStages(label) {
+/** Etapy animacji przebiegu sieci (0: wejście, 1 do 3: kolejne warstwy). */
+async function playStages(label, gameId) {
   const ms = STAGE_MS[app.anim.speed];
   const names = ['wejście', 'warstwa 1 (128 × ReLU)', 'warstwa 2 (64 × ReLU)', 'wyjście (tanh)'];
   for (let k = 0; k < 4; k++) {
+    if (gameId !== app.gameId) return false;
     if (app.anim.step) {
       caption(`${label} · <b>spacja</b>: ${names[k]}`);
       await waitStep();
-      await tween(Math.max(ms, 250), (t) => app.viz.setProgress(k + t));
+      if (!(await tween(Math.max(ms, 250), (t) => app.viz.setProgress(k + t), gameId))) return false;
     } else if (ms === 0) {
       app.viz.setProgress(4);
-      return;
-    } else {
-      await tween(ms, (t) => app.viz.setProgress(k + t));
-    }
+      return true;
+    } else if (!(await tween(ms, (t) => app.viz.setProgress(k + t), gameId))) return false;
   }
+  return true;
 }
 
-// --- ruch AI -------------------------------------------------------------------------
+// --- oceny ruchów --------------------------------------------------------------------
 
-function renderBars(scored, current = -1, chosen = -1) {
+function renderBars(scored, current = -1, chosen = -1, showIdeal = app.ideal) {
   const list = $('bars-list');
   list.innerHTML = '';
   scored.forEach((c, i) => {
@@ -208,7 +234,7 @@ function renderBars(scored, current = -1, chosen = -1) {
     }
     row.innerHTML = `<div class="mv">${moveName(c.move)}</div><div class="bar-track">${fill}</div>` +
       `<div class="bar-val">${shown === null ? '' : fmt(shown)}</div>`;
-    if (app.ideal && shown !== null) {
+    if ((showIdeal && shown !== null) || c.forceIdeal) {
       const id = ideal(c.child);
       if (id) {
         const win = -id.v > 0;
@@ -222,62 +248,110 @@ function renderBars(scored, current = -1, chosen = -1) {
   });
 }
 
-async function aiTurn() {
-  app.phase = 'ai';
-  const { net, depth } = opponentInfo();
-  const s = app.state;
-  renderBoard();
+/** Decyzja sieci w pozycji ``s``: oceny wszystkich ruchów i indeks wybranego. */
+function netDecision(ptype, s) {
+  const net = netOf(ptype);
+  const depth = depthOf(ptype);
   let scored;
+  let evaluated;
   if (depth === 1) {
     scored = netMoveScores(net, s);
-    app.lastEvaluated = scored.filter((c) => !c.terminal).length;
+    evaluated = scored.filter((c) => !c.terminal).length;
   } else {
-    const r = searchMoveScores(net, s, depth);
-    scored = r.scored;
-    app.lastEvaluated = r.evaluated;
+    ({ scored, evaluated } = searchMoveScores(net, s, depth));
   }
+  return { ptype, net, depth, state: s, scored, evaluated, best: argmaxMove(scored) };
+}
+
+function idealChoice(s) {
+  const moves = legalMoves(s).map((m) => {
+    const c = app.solver[stateIndex(apply(s, m))];
+    return { m, v: -Math.sign(c), d: Math.abs(c) };
+  });
+  const win = moves.filter((x) => x.v > 0);
+  const longest = Math.max(...moves.map((x) => x.d));
+  const pool = win.length ? win : moves.filter((x) => x.d === longest);
+  return pool[Math.floor(Math.random() * pool.length)].m;
+}
+
+// --- ruch AI -------------------------------------------------------------------------
+
+async function aiTurn(ptype, gameId) {
+  app.phase = 'ai';
+  const s = app.state;
+  const who = `Ruch ${sideGen(s.turn)} (${playerLabel(ptype)})`;
+  renderBoard();
+  if (!PLAYERS[ptype].net) {
+    // gracz idealny albo losowy: bez sieci i bez animacji
+    const m = ptype === 'ideal' ? idealChoice(s) : legalMoves(s)[Math.floor(Math.random() * legalMoves(s).length)];
+    const scored = legalMoves(s).map((mv) => ({ move: mv, child: apply(s, mv), shown: null, forceIdeal: ptype === 'ideal' }));
+    const chosen = scored.findIndex((c) => c.move[0] === m[0] && c.move[1] === m[1]);
+    $('search-info').textContent = `${PLAYERS[ptype].label}: ${PLAYERS[ptype].info}`;
+    renderBars(scored, -1, chosen);
+    app.viz.clear();
+    caption(`${who}: ${PLAYERS[ptype].info}. Wybrany ruch: <b>${moveName(m)}</b>`);
+    renderBoard({ chosen: m });
+    if (STAGE_MS[app.anim.speed] && !(await tween(STAGE_MS[app.anim.speed] * 3, () => {}, gameId))) return;
+    doMove(m);
+    return;
+  }
+  const dec = netDecision(ptype, s);
+  const { net, depth, scored } = dec;
+  app.lastEvaluated = dec.evaluated;
   $('search-info').textContent = depth === 1
-    ? `sieć oceniła ${app.lastEvaluated} pozycji (po jednej na ruch)`
-    : `przeszukiwanie na ${depth} półruchy: sieć oceniła ${app.lastEvaluated} pozycji`;
+    ? `sieć oceniła ${dec.evaluated} pozycji (po jednej na ruch)`
+    : `przeszukiwanie na ${depth} półruchy: sieć oceniła ${dec.evaluated} pozycji`;
   scored.forEach((c) => { c.shown = null; });
   renderBars(scored);
   const instant = app.anim.speed === 0 && !app.anim.step;
   for (let i = 0; i < scored.length && !instant; i++) {
     const c = scored[i];
-    const label = `Sieć ocenia ruch ${i + 1} z ${scored.length}: ${pieceName(s)} <b>${moveName(c.move)}</b>`;
+    const label = `${who}: ocenia ruch ${i + 1} z ${scored.length}: ${pieceName(s)} <b>${moveName(c.move)}</b>`;
     caption(label + (depth > 1 ? ` · ocena po przeszukaniu ${depth} półruchów` : ''));
     renderBars(scored, i);
-    renderBoard({ targets: [c.move[1]], chosen: null });
+    renderBoard({ targets: [c.move[1]] });
     if (c.terminal) {
       app.viz.clear();
       caption(`${label} · ten ruch kończy grę, ocena z reguł: <b>${fmt(c.score)}</b>`);
-      await tween(STAGE_MS[app.anim.speed] * 2 || 300, () => {});
+      if (!(await tween(STAGE_MS[app.anim.speed] * 2 || 300, () => {}, gameId))) return;
     } else {
       app.viz.setTrace(net, net.forwardTrace(Net.encode(c.child)));
       app.viz.setProgress(0);
-      await playStages(label);
+      if (!(await playStages(label, gameId))) return;
     }
     c.shown = c.score;
     renderBars(scored, i);
   }
   scored.forEach((c) => { c.shown = c.score; });
-  const best = argmaxMove(scored);
-  const m = scored[best];
+  const m = scored[dec.best];
   if (!m.terminal) {
     app.viz.setTrace(net, net.forwardTrace(Net.encode(m.child)));
     app.viz.setProgress(4);
   }
-  renderBars(scored, -1, best);
+  renderBars(scored, -1, dec.best);
   app.lastScored = scored;
-  app.lastChosen = best;
+  app.lastChosen = dec.best;
+  app.lastDecision = dec;
   renderBoard({ chosen: m.move });
-  caption(`Wybrany ruch: ${pieceName(s)} <b>${moveName(m.move)}</b>, ocena <b>${fmt(m.score)}</b>`);
-  if (!instant) await tween(STAGE_MS[app.anim.speed] * 2, () => {});
+  caption(`${who}: wybrany ruch ${pieceName(s)} <b>${moveName(m.move)}</b>, ocena <b>${fmt(m.score)}</b>`);
+  if (!instant && !(await tween(STAGE_MS[app.anim.speed] * 2, () => {}, gameId))) return;
   doMove(m.move);
-  if (!checkEnd()) {
-    app.phase = 'human';
-    renderBoard();
-    caption(`Twój ruch (${SIDE_NAMES[app.human]}). Kliknij swoją figurę, potem podświetlone pole.`);
+}
+
+/** Pętla partii: ruchy AI po kolei, dopóki na ruchu nie jest człowiek albo gra się nie skończy. */
+async function runLoop(gameId) {
+  while (gameId === app.gameId && !checkEnd()) {
+    const ptype = app.players[app.state.turn];
+    if (ptype === 'human') {
+      app.phase = 'human';
+      renderBoard();
+      caption(`Twój ruch (${SIDE_NAMES[app.state.turn]}). Kliknij swoją figurę, potem podświetlone pole.`);
+      return;
+    }
+    await waitWhile(halted, gameId);
+    if (gameId !== app.gameId) return;
+    await aiTurn(ptype, gameId);
+    await nextFrame();
   }
 }
 
@@ -286,74 +360,127 @@ async function aiTurn() {
 function checkEnd() {
   const w = winner(app.state);
   if (w === null) return false;
+  if (app.phase === 'end') return true;
   app.phase = 'end';
   const reason = app.state.wolf < 4 ? 'wilk doszedł do dolnego wiersza'
     : w === SHEEP ? 'wilk nie ma ruchu' : 'owce nie mają ruchu';
-  $('end-title').textContent = w === app.human ? 'Wygrałeś!' : 'Wygrała sieć';
   const verb = winsVerb(w);
-  $('end-sub').textContent = `${verb[0].toUpperCase()}${verb.slice(1)}: ${reason}. Partia trwała ${plies(app.plies)}.`;
   const mom = $('end-moments');
-  if (app.moments.length) {
-    mom.innerHTML = '<p><b>Momenty decydujące</b> (ruchy, którymi oddałeś wygraną):</p><ul>' +
-      app.moments.map((x) => `<li>półruch ${x.ply}: ${moveName(x.move)} (przed ruchem wygrana w ${plies(x.before)}, ` +
-        `po ruchu przeciwnik wygrywa w ${plies(x.after)})</li>`).join('') + '</ul>';
-  } else if (app.solver) {
-    const first = app.history.find((h) => h.state.turn === app.human);
-    const id = first ? ideal(first.state) : null;
-    mom.innerHTML = id && id.v < 0
-      ? '<p>Od Twojego pierwszego ruchu pozycja była przegrana przy idealnej grze przeciwnika.</p>'
-      : '<p>Nie oddałeś ani razu wygranej pozycji.</p>';
+  if (app.mode === 'aivai') {
+    app.stats[w]++;
+    $('end-title').textContent = `${w === WOLF ? 'Wygrał wilk' : 'Wygrały owce'} (${playerLabel(app.players[w])})`;
+    mom.innerHTML = `<p>Wynik od uruchomienia: wilk ${app.stats[WOLF]}, owce ${app.stats[SHEEP]}.</p>` +
+      (app.demo ? '<p class="demo-next">Następna partia za chwilę… (D wyłącza demo)</p>' : '');
+    updateMatchup();
   } else {
-    mom.innerHTML = '';
+    $('end-title').textContent = app.players[w] === 'human' ? 'Wygrałeś!' : 'Wygrała sieć';
+    if (app.moments.length) {
+      mom.innerHTML = '<p><b>Momenty decydujące</b> (ruchy, którymi oddałeś wygraną):</p><ul>' +
+        app.moments.map((x) => `<li>półruch ${x.ply}: ${moveName(x.move)} (przed ruchem wygrana w ${plies(x.before)}, ` +
+          `po ruchu przeciwnik wygrywa w ${plies(x.after)})</li>`).join('') + '</ul>';
+    } else if (app.solver) {
+      const human = app.players[WOLF] === 'human' ? WOLF : SHEEP;
+      const first = app.history.find((h) => h.state.turn === human);
+      const id = first ? ideal(first.state) : null;
+      mom.innerHTML = id && id.v < 0
+        ? '<p>Od Twojego pierwszego ruchu pozycja była przegrana przy idealnej grze przeciwnika.</p>'
+        : '<p>Nie oddałeś ani razu wygranej pozycji.</p>';
+    } else mom.innerHTML = '';
   }
+  $('end-sub').textContent = `${verb[0].toUpperCase()}${verb.slice(1)}: ${reason}. Partia trwała ${plies(app.plies)}.`;
   caption(`Koniec gry: <b>${$('end-title').textContent}</b>`);
   renderBoard();
-  setTimeout(() => $('end').classList.remove('hidden'), params.has('test') ? 0 : 700);
+  const gameId = app.gameId;
+  setTimeout(() => { if (gameId === app.gameId) $('end').classList.remove('hidden'); }, params.has('test') ? 0 : 700);
+  if (app.mode === 'aivai' && app.demo) demoNext(gameId);
   return true;
+}
+
+async function demoNext(gameId) {
+  const t0 = performance.now();
+  while (gameId === app.gameId && (performance.now() - t0 < DEMO_PAUSE_MS || halted())) await nextFrame();
+  if (gameId !== app.gameId || !app.demo) return;
+  const col = START_COLUMNS[Math.floor(Math.random() * START_COLUMNS.length)];
+  startGame({ mode: 'aivai', wolf: app.players[WOLF], sheep: app.players[SHEEP], col, first: app.first });
 }
 
 // --- start ---------------------------------------------------------------------------
 
-function startGame(side, opts = {}) {
-  const col = Number(opts.col ?? $('opt-col').value);
-  const first = opts.first ?? $('opt-first').value;
-  app.opponent = opts.opponent ?? $('opt-opponent').value;
-  app.human = side;
-  app.state = initialState(col, first);
+function updateMatchup() {
+  const txt = app.mode === 'aivai'
+    ? `AI kontra AI: wilk: ${playerLabel(app.players[WOLF])} · owce: ${playerLabel(app.players[SHEEP])}` +
+      ` · wynik W ${app.stats[WOLF]} : O ${app.stats[SHEEP]}${app.demo ? ' · demo' : ''}`
+    : `Ty: ${SIDE_NAMES[app.players[WOLF] === 'human' ? WOLF : SHEEP]} · AI: ${playerLabel(app.players[WOLF] === 'human' ? app.players[SHEEP] : app.players[WOLF])}`;
+  $('matchup').textContent = txt;
+}
+
+/**
+ * Nowa partia. opts: { mode: 'human' | 'aivai', side (dla człowieka), opponent, wolf, sheep, col, first }.
+ */
+function startGame(opts = {}) {
+  app.gameId++;
+  app.mode = opts.mode || 'human';
+  app.startCol = Number(opts.col ?? $('opt-col').value);
+  app.first = opts.first ?? $('opt-first').value;
+  if (app.mode === 'aivai') {
+    app.players = { [WOLF]: opts.wolf ?? $('ai-wolf').value, [SHEEP]: opts.sheep ?? $('ai-sheep').value };
+  } else {
+    const opp = opts.opponent ?? $('opt-opponent').value;
+    app.players = opts.side === WOLF ? { [WOLF]: 'human', [SHEEP]: opp } : { [WOLF]: opp, [SHEEP]: 'human' };
+  }
+  app.state = initialState(app.startCol, app.first);
+  app.phase = 'play';
   app.plies = 0;
   app.lastMove = null;
   app.selected = null;
   app.moments = [];
   app.history = [];
+  app.lastScored = null;
   $('start').classList.add('hidden');
   $('end').classList.add('hidden');
-  const { label } = opponentInfo();
-  $('matchup').textContent = `Ty: ${SIDE_NAMES[side]} · AI: ${label}`;
   $('bars-list').innerHTML = '';
   $('search-info').textContent = '';
-  app.lastScored = null;
   app.viz.clear();
+  updateMatchup();
   renderArch();
   renderBoard();
-  if (app.state.turn === app.human) {
-    app.phase = 'human';
-    caption(`Twój ruch (${SIDE_NAMES[side]}). Kliknij swoją figurę, potem podświetlone pole.`);
-  } else {
-    aiTurn();
-  }
+  runLoop(app.gameId);
 }
 
 function showStart() {
+  app.gameId++;
   app.phase = 'start';
+  setDemo(false);
   $('end').classList.add('hidden');
   $('start').classList.remove('hidden');
-  caption('Wybierz stronę, żeby zacząć.');
+  caption('Wybierz stronę albo tryb AI kontra AI.');
 }
 
-// --- tryb architektury ---------------------------------------------------------------
+function setDemo(on) {
+  app.demo = on;
+  $('btn-demo').classList.toggle('on', on);
+  updateMatchup();
+}
+
+function toggleDemo() {
+  if (app.demo) { setDemo(false); return; }
+  setDemo(true);
+  if (app.mode !== 'aivai' || app.phase === 'start' || app.phase === 'end') {
+    const col = START_COLUMNS[Math.floor(Math.random() * START_COLUMNS.length)];
+    startGame({ mode: 'aivai', col });
+  }
+}
+
+// --- statyczny widok architektury (Shift+A) ------------------------------------------
+
+function currentNet() {
+  const ai = [app.players[WOLF], app.players[SHEEP]].find((p) => PLAYERS[p].net);
+  return ai || 'rl';
+}
 
 function renderArch() {
-  const net = app.nets[app.opponent] || app.nets.rl;
+  const ptype = currentNet();
+  const net = netOf(ptype);
   const d = net.dense;
   const rows = d.map((l, k) => `<tr><td>${k === d.length - 1 ? 'wyjście' : `ukryta ${k + 1}`}</td><td class="n">${l.nOut}</td>` +
     `<td>${net.layers[2 * k + 1].type === 'relu' ? 'ReLU' : 'tanh'}</td><td class="n">${(l.nIn * l.nOut + l.nOut).toLocaleString('pl-PL')}</td></tr>`).join('');
@@ -361,7 +488,7 @@ function renderArch() {
   const tree = depth > 1 ? `<p><b>Przeszukiwanie na ${depth} półruchy</b>: liście ocenia sieć, wartości zwijamy w górę
     (max po −wartości dziecka).${app.lastEvaluated ? ` Ostatnio sieć oceniła <b>${app.lastEvaluated}</b> pozycji.` : ''}</p>${treeSvg()}`
     : '<p>Sieć RL uczyła się wyłącznie, grając sama ze sobą (TD(λ)), bez żadnej wiedzy o idealnej grze.</p>';
-  $('arch-panel').innerHTML = `<h3>Architektura sieci wartości (${app.opponent === 'rl' ? 'sieć RL' : 'sieć nadzorowana'})</h3>
+  $('arch-panel').innerHTML = `<h3>Architektura sieci wartości (${playerLabel(ptype)})</h3>
     <div><table><tr><th>warstwa</th><th>rozmiar</th><th>aktywacja</th><th>parametry</th></tr>
     <tr><td>wejście</td><td class="n">65</td><td>32 owce + 32 wilk + 1 strona</td><td class="n">0</td></tr>${rows}
     <tr><th>razem</th><th></th><th></th><th class="n">${net.nParams.toLocaleString('pl-PL')}</th></tr></table></div>
@@ -387,17 +514,109 @@ function treeSvg() {
   lv.forEach((xs, l) => xs.forEach((x) => {
     s += `<circle cx="${x}" cy="${y[l]}" r="${l === 3 ? 7 : 8}" fill="${l === 3 ? '#ffd43b' : l % 2 ? '#ff6b6b' : '#f8f9fa'}"/>`;
   }));
-  s += '</svg>';
-  return s;
+  return `${s}</svg>`;
 }
 
 function setArch(on) {
   app.arch = on;
-  $('btn-arch').classList.toggle('on', on);
   $('arch-panel').classList.toggle('hidden', !on);
   $('bars').classList.toggle('hidden', on);
   renderArch();
   app.viz.setArchitecture(on);
+}
+
+// --- przewodnik ----------------------------------------------------------------------
+
+/** Decyzja do omówienia: ostatnia decyzja sieci albo decyzja dla bieżącej pozycji. */
+function tourDecision() {
+  if (app.lastDecision) return app.lastDecision;
+  let s = app.state;
+  if (!s || isTerminal(s)) s = app.history.length ? app.history[app.history.length - 1].state : initialState(7, 'wolf');
+  const own = app.players[s.turn];
+  return netDecision(PLAYERS[own]?.net ? own : currentNet(), s);
+}
+
+function tourData(dec) {
+  const s = dec.state;
+  const c = dec.scored[dec.best];
+  const trace = dec.net.forwardTrace(Net.encode(c.child));
+  app.viz.setTrace(dec.net, trace);
+  const order = dec.scored.map((x, i) => i).sort((a, b) => dec.scored[b].score - dec.scored[a].score);
+  const second = order.length > 1 ? dec.scored[order[1]] : null;
+  const num = (x) => Math.round(x).toLocaleString('pl-PL').replace(/ /g, ' ');
+  let idealInfo = null;
+  if (app.solver) {
+    const vals = dec.scored.map((x) => { const id = ideal(x.child); return id ? { v: -id.v, d: id.d + 1 } : null; });
+    const ch = vals[dec.best];
+    if (ch) {
+      const nWinning = vals.filter((v) => v && v.v > 0).length;
+      idealInfo = { verb: ch.v > 0 ? 'wygrywa' : 'przegrywa', plies: ch.d, nWinning,
+        optimal: ch.v > 0 || nWinning === 0 };
+    }
+  }
+  const dense = dec.net.dense;
+  const childSide = c.child.turn;
+  return {
+    side: SIDE_NAMES[s.turn], sideGen: sideGen(s.turn), player: playerLabel(dec.ptype), oppSide: SIDE_NAMES[childSide],
+    wolfSq: squareName(s.wolf), sheepSqs: sheepSquares(s.sheep).map(squareName).join(', '),
+    nMoves: dec.scored.length, movesList: dec.scored.map((x) => moveName(x.move)).join(', '),
+    chosen: moveName(c.move), chosenScore: fmt(c.score), second: second ? moveName(second.move) : null,
+    secondScore: second ? fmt(second.score) : null, nSheepOn: sheepSquares(c.child.sheep).length,
+    sideBit: childSide === SHEEP ? 1 : 0, sideAfter: SIDE_NAMES[childSide],
+    h1Active: trace[1].filter((v) => v > 0).length, h2Active: trace[2].filter((v) => v > 0).length,
+    p1: dense[0].nIn * dense[0].nOut + dense[0].nOut, p2: dense[1].nIn * dense[1].nOut + dense[1].nOut,
+    p3: dense[2].nIn * dense[2].nOut + dense[2].nOut, pTotal: dec.net.nParams,
+    e0: app.viz.edgeList[0].length, e1: app.viz.edgeList[1].length, e2: app.viz.edgeList[2].length,
+    v: fmt(trace[3][0]), isSearch: dec.depth > 1, depth: dec.depth, evaluated: dec.evaluated,
+    scoresList: order.map((i) => `${moveName(dec.scored[i].move)}: ${fmt(dec.scored[i].score)}`).join('; '),
+    ideal: idealInfo, kind: dec.ptype, facts: app.facts, num, fmt, treeSvg: treeSvg(), trace,
+  };
+}
+
+function openTour() {
+  if (app.tour.active) { app.tour.close(); return; }
+  if (app.arch) setArch(false);
+  const dec = tourDecision();
+  app.tourSaved = { viz: app.viz.snapshot(), caption: $('caption').innerHTML, dec };
+  $('end').classList.add('hidden');
+  $('start').classList.add('hidden');
+  const data = tourData(dec);
+  app.tourDec = dec;
+  app.tourTrace = data.trace;
+  caption('<b>Przewodnik</b>: spacja albo → dalej, ← wstecz, Esc wyjście.');
+  app.tour.start(data);
+}
+
+function applyTourStep(step) {
+  const dec = app.tourDec;
+  const c = dec.scored[dec.best];
+  const boardModes = {
+    before: { state: dec.state },
+    moves: { state: dec.state, targets: dec.scored.map((x) => x.move[1]) },
+    child: { state: c.child, last: c.move },
+    chosen: { state: dec.state, chosen: c.move },
+    after: {},
+  };
+  renderBoard(boardModes[step.board] || {});
+  const scored = dec.scored.map((x) => ({ ...x, shown: step.bars === 'none' ? null : x.score }));
+  if (step.bars === 'none') $('bars-list').innerHTML = '';
+  else renderBars(scored, -1, step.board === 'chosen' || step.board === 'after' ? dec.best : -1, step.bars === 'ideal');
+  $('search-info').textContent = dec.depth === 1 ? `sieć oceniła ${dec.evaluated} pozycji`
+    : `przeszukiwanie na ${dec.depth} półruchy: sieć oceniła ${dec.evaluated} pozycji`;
+  app.viz.setTrace(dec.net, app.tourTrace);
+  app.viz.setProgress(step.scene.progress);
+  app.viz.setFocus(step.scene.focus);
+}
+
+function closeTour() {
+  const sv = app.tourSaved;
+  app.viz.restore(sv.viz);
+  $('caption').innerHTML = sv.caption;
+  renderBoard();
+  if (app.lastScored) renderBars(app.lastScored, -1, app.lastChosen);
+  else $('bars-list').innerHTML = '';
+  if (app.phase === 'start') $('start').classList.remove('hidden');
+  if (app.phase === 'end') $('end').classList.remove('hidden');
 }
 
 // --- sterowanie ----------------------------------------------------------------------
@@ -408,32 +627,45 @@ function toggle(btn, key) {
 }
 
 function bindControls() {
-  $('play-wolf').addEventListener('click', () => startGame(WOLF));
-  $('play-sheep').addEventListener('click', () => startGame(SHEEP));
-  $('again').addEventListener('click', showStart);
+  $('play-wolf').addEventListener('click', () => startGame({ mode: 'human', side: WOLF }));
+  $('play-sheep').addEventListener('click', () => startGame({ mode: 'human', side: SHEEP }));
+  $('play-ai').addEventListener('click', () => { setDemo($('opt-demo').checked); startGame({ mode: 'aivai' }); });
+  $('again').addEventListener('click', () => (app.mode === 'aivai'
+    ? startGame({ mode: 'aivai', wolf: app.players[WOLF], sheep: app.players[SHEEP], col: app.startCol, first: app.first })
+    : showStart()));
   $('btn-new').addEventListener('click', showStart);
   $('speed').addEventListener('change', (e) => { app.anim.speed = Number(e.target.value); });
   $('btn-pause').addEventListener('click', () => toggle('btn-pause', 'paused'));
   $('btn-step').addEventListener('click', () => toggle('btn-step', 'step'));
+  $('btn-demo').addEventListener('click', toggleDemo);
   $('btn-ideal').addEventListener('click', () => {
     app.ideal = !app.ideal;
     $('btn-ideal').classList.toggle('on', app.ideal);
     renderBoard();
     if (app.lastScored) renderBars(app.lastScored, -1, app.lastChosen);
   });
-  $('btn-arch').addEventListener('click', () => setArch(!app.arch));
+  $('btn-arch').addEventListener('click', (e) => (e.shiftKey ? setArch(!app.arch) : openTour()));
   $('btn-reset').addEventListener('click', () => app.viz.resetView());
   $('btn-full').addEventListener('click', fullscreen);
   window.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'SELECT') return;
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
+    if (app.tour.active) {
+      if (k === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); app.tour.next(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); app.tour.prev(); }
+      else if (e.key === 'Escape' || (k === 'a' && !e.shiftKey)) app.tour.close();
+      else if (k === 'f') fullscreen();
+      return;
+    }
     if (k === ' ') {
       e.preventDefault();
       const w = app.anim.waiters.shift();
       if (w) w();
       else toggle('btn-pause', 'paused');
     } else if (k === 'f') fullscreen();
-    else if (k === 'a') setArch(!app.arch);
+    else if (k === 'a' && e.shiftKey) setArch(!app.arch);
+    else if (k === 'a') openTour();
+    else if (k === 'd') toggleDemo();
     else if (k === 'p') toggle('btn-pause', 'paused');
     else if (k === 'k') toggle('btn-step', 'step');
     else if (k === 'i') $('btn-ideal').click();
@@ -472,14 +704,20 @@ async function main() {
     return;
   }
   app.viz = new NetViz($('viz'), $('labels'));
+  app.tour = new Tour({ applyStep: applyTourStep, onClose: closeTour });
   bindControls();
   renderArch();
   $('loading').classList.add('hidden');
+  if (params.has('demo')) toggleDemo();
   if (params.has('test')) {
     window.__app = {
-      start: (side, opts) => startGame(side, opts), click: onSquare, setSpeed, setArch, app,
+      start: (side, opts = {}) => startGame({ mode: 'human', side, ...opts }),
+      startAI: (opts = {}) => { setDemo(!!opts.demo); startGame({ mode: 'aivai', ...opts }); },
+      click: onSquare, setSpeed, setArch, setDemo, app,
       legal: () => legalMoves(app.state), fps: (ms) => app.viz.fps(ms), phase: () => app.phase,
-      state: () => app.state, terminal: () => isTerminal(app.state), coords,
+      state: () => app.state, terminal: () => isTerminal(app.state), coords, stats: () => ({ ...app.stats }),
+      tour: { open: openTour, next: () => app.tour.next(), prev: () => app.tour.prev(), close: () => app.tour.close(),
+        step: () => app.tour.i, count: () => app.tour.steps.length, active: () => app.tour.active },
     };
   }
 }
