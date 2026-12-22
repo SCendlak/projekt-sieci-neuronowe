@@ -8,6 +8,7 @@ import {
 import { Net, netMoveScores, argmaxMove } from './net.js';
 import { searchMoveScores } from './search.js';
 import { runSelftest } from './selftest.js';
+import { GraphView } from './graph.js';
 import { Tour } from './tour.js';
 import { NetViz, fmt } from './viz.js';
 
@@ -31,6 +32,7 @@ const app = {
   stats: { [WOLF]: 0, [SHEEP]: 0 }, selected: null, lastMove: null, plies: 0, moments: [], history: [],
   anim: { paused: false, step: false, speed: 2, waiters: [] }, ideal: false, arch: false,
   lastEvaluated: null, lastScored: null, lastChosen: -1, lastDecision: null,
+  seen: new Set(), // indeksy wszystkich pozycji z partii od otwarcia strony (widok grafu)
 };
 
 // --- dane ----------------------------------------------------------------------------
@@ -164,6 +166,7 @@ function humanMove(m) {
 function doMove(m) {
   app.history.push({ state: app.state, move: m });
   app.state = apply(app.state, m);
+  app.seen.add(stateIndex(app.state));
   app.lastMove = m;
   app.selected = null;
   app.plies++;
@@ -173,7 +176,7 @@ function doMove(m) {
 // --- animacja ------------------------------------------------------------------------
 
 function nextFrame() { return new Promise((r) => requestAnimationFrame(r)); }
-const halted = () => app.anim.paused || (app.tour && app.tour.active);
+const halted = () => app.anim.paused || (app.tour && app.tour.active) || (app.graph && app.graph.active);
 
 async function waitWhile(cond, gameId) {
   while (cond() && gameId === app.gameId) await nextFrame();
@@ -429,6 +432,7 @@ function startGame(opts = {}) {
     app.players = opts.side === WOLF ? { [WOLF]: 'human', [SHEEP]: opp } : { [WOLF]: opp, [SHEEP]: 'human' };
   }
   app.state = initialState(app.startCol, app.first);
+  app.seen.add(stateIndex(app.state));
   app.phase = 'play';
   app.plies = 0;
   app.lastMove = null;
@@ -619,6 +623,20 @@ function closeTour() {
   if (app.phase === 'end') $('end').classList.remove('hidden');
 }
 
+// --- graf gry -----------------------------------------------------------------------
+
+function toggleGraph() {
+  if (app.graph.active) { closeGraph(); return; }
+  if (app.tour.active) app.tour.close();
+  $('btn-graph').classList.add('on');
+  app.graph.open();
+}
+
+function closeGraph() {
+  app.graph.close();
+  $('btn-graph').classList.remove('on');
+}
+
 // --- sterowanie ----------------------------------------------------------------------
 
 function toggle(btn, key) {
@@ -645,11 +663,17 @@ function bindControls() {
     if (app.lastScored) renderBars(app.lastScored, -1, app.lastChosen);
   });
   $('btn-arch').addEventListener('click', (e) => (e.shiftKey ? setArch(!app.arch) : openTour()));
+  $('btn-graph').addEventListener('click', toggleGraph);
   $('btn-reset').addEventListener('click', () => app.viz.resetView());
   $('btn-full').addEventListener('click', fullscreen);
   window.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+    if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox')) return;
     const k = e.key.toLowerCase();
+    if (app.graph.active) {
+      if (k === 'f') fullscreen();
+      else app.graph.key(e);
+      return;
+    }
     if (app.tour.active) {
       if (k === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); app.tour.next(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); app.tour.prev(); }
@@ -666,6 +690,7 @@ function bindControls() {
     else if (k === 'a' && e.shiftKey) setArch(!app.arch);
     else if (k === 'a') openTour();
     else if (k === 'd') toggleDemo();
+    else if (k === 'g') toggleGraph();
     else if (k === 'p') toggle('btn-pause', 'paused');
     else if (k === 'k') toggle('btn-step', 'step');
     else if (k === 'i') $('btn-ideal').click();
@@ -705,6 +730,13 @@ async function main() {
   }
   app.viz = new NetViz($('viz'), $('labels'));
   app.tour = new Tour({ applyStep: applyTourStep, onClose: closeTour });
+  app.graph = new GraphView({
+    solver: () => app.solver,
+    gameStates: () => [...app.history.map((h) => h.state), app.state].filter(Boolean),
+    sessionStates: () => app.seen,
+    rlMove: (s) => { const sc = netMoveScores(app.nets.rl, s); return sc[argmaxMove(sc)].move; },
+    close: closeGraph,
+  });
   bindControls();
   renderArch();
   $('loading').classList.add('hidden');
@@ -716,6 +748,12 @@ async function main() {
       click: onSquare, setSpeed, setArch, setDemo, app,
       legal: () => legalMoves(app.state), fps: (ms) => app.viz.fps(ms), phase: () => app.phase,
       state: () => app.state, terminal: () => isTerminal(app.state), coords, stats: () => ({ ...app.stats }),
+      graph: {
+        open: async () => { if (!app.graph.active) toggleGraph(); while (!app.graph.loaded) await nextFrame(); },
+        view: () => app.graph, level: (l) => app.graph.setLevel(l), fps: (ms) => app.graph.fps(ms),
+        zoom: (f) => app.graph.zoomAt((app.graph.W - 400) / 2, app.graph.H / 2, f),
+        bench: (n) => app.graph.bench(n),
+      },
       tour: { open: openTour, next: () => app.tour.next(), prev: () => app.tour.prev(), close: () => app.tour.close(),
         step: () => app.tour.i, count: () => app.tour.steps.length, active: () => app.tour.active },
     };
