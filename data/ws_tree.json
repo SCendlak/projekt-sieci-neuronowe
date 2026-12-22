@@ -1,0 +1,88 @@
+{
+ "n_states": 2301440,
+ "rl_player": "RL λ=0.7",
+ "starts": [
+  {
+   "index": 2013760,
+   "wolf": 28,
+   "first": "wilk",
+   "games": 1.0365448212024863e+33,
+   "sheep_wins": 6.0611551592810255e+28
+  },
+  {
+   "index": 2085680,
+   "wolf": 29,
+   "first": "wilk",
+   "games": 1.5865423650571894e+33,
+   "sheep_wins": 9.571515609109316e+28
+  },
+  {
+   "index": 2157600,
+   "wolf": 30,
+   "first": "wilk",
+   "games": 1.396204164571884e+33,
+   "sheep_wins": 8.720334677457851e+28
+  },
+  {
+   "index": 2229520,
+   "wolf": 31,
+   "first": "wilk",
+   "games": 5.522499562241221e+32,
+   "sheep_wins": 3.5261912959003327e+28
+  },
+  {
+   "index": 2013761,
+   "wolf": 28,
+   "first": "owce",
+   "games": 2.9753461719963117e+32,
+   "sheep_wins": 1.895890997918312e+28
+  },
+  {
+   "index": 2085681,
+   "wolf": 29,
+   "first": "owce",
+   "games": 4.554774946729989e+32,
+   "sheep_wins": 3.048756606675726e+28
+  },
+  {
+   "index": 2157601,
+   "wolf": 30,
+   "first": "owce",
+   "games": 4.012202306989874e+32,
+   "sheep_wins": 2.8357144650559034e+28
+  },
+  {
+   "index": 2229521,
+   "wolf": 31,
+   "first": "owce",
+   "games": 1.58868814990238e+32,
+   "sheep_wins": 1.1621802274002409e+28
+  }
+ ],
+ "all_starts_games": 5.884642464617538e+33,
+ "default_start": 2229520,
+ "filters_default": {
+  "all": {
+   "games": 5.522499562241221e+32,
+   "sheep_wins": 3.5261912959003327e+28
+  },
+  "net_owce": {
+   "games": 3730974095.0,
+   "sheep_wins": 330403973.0
+  },
+  "ideal_owce": {
+   "games": 5.469157592104539e+17,
+   "sheep_wins": 5.469157592104539e+17
+  },
+  "net_wilk": {
+   "games": 4610890199218093.0,
+   "sheep_wins": 106016377062.0
+  },
+  "ideal_wilk": {
+   "games": 5.014408008495746e+23,
+   "sheep_wins": 1.585036732043035e+19
+  }
+ },
+ "encoding": "uint16 log10 kod: 0 = zero, inaczej round(1000*log10(x)) + 1; bloki: wszystkie, owce, wybór RL",
+ "size_bytes": 11507200
+}

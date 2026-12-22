@@ -6,12 +6,6 @@ import pytest
 from wilk import wolfsheep as ws
 from wilk import ws_search as wsr
 from wilk import ws_value as wv
-from wilk.wolfsheep_solve import solve
-
-
-@pytest.fixture(scope="module")
-def sol():
-    return solve()
 
 
 @pytest.fixture(scope="module")
