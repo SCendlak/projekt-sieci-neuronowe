@@ -151,6 +151,21 @@ def main() -> None:
         )
     )
     nn, ttt, wo, err = b["nn"], b["ttt"], b["ws"], b["errors"]
+    par = load("ws_parity.json")
+    seeds = load("ws_td_seeds.json")
+    pg = par["games"]
+    pkw = {x["depth"]: x["keep_win_sheep"] for x in pg["by_depth"]}
+    s0, s7 = seeds["summary"]["0"], seeds["summary"]["0.7"]
+    seed_rows = [
+        [
+            ("λ = 0" if t in ("lam0", "lam0_s1", "lam0_s2") else "λ = 0,7"),
+            r["seed"],
+            pc(r["keep_win_sheep"]),
+            f"{r['losses_d1']}/{it(seeds['games'])}",
+            f"{r['losses_d3']}/{it(seeds['games'])}",
+        ]
+        for t, r in seeds["runs"].items()
+    ]
     V = sup["variants"]
     EPS = (0.05, 0.1, 0.3)
 
@@ -328,7 +343,7 @@ def main() -> None:
 
 ## Streszczenie
 
-Zbudowaliśmy od zera, w samym NumPy, bibliotekę sieci neuronowych (warstwy, propagacja wsteczna, funkcje straty, SGD i Adam) i użyliśmy jej do nauczenia sieci gry w wilka i owce. Grę rozwiązaliśmy całkowicie analizą wsteczną ({it(wo["legal"])} legalnych stanów), co dało idealnego przeciwnika i sędziego do oceny. Porównaliśmy dwa sposoby uczenia sieci wartości: nadzorowane (cele z rozwiązania gry) i ze wzmocnieniem (self-play z TD(λ), bez żadnej wiedzy z rozwiązania). Główny wynik: **uczenie nadzorowane daje lepsze oceny losowych pozycji, a uczenie ze wzmocnieniem lepszą grę**. Sieć nadzorowana utrzymuje wygraną owiec w {pc(bp["test"]["keep_win_sheep"], 2)} losowych pozycji testowych, ale bez przeszukiwania przegrywa część partii z idealnym wilkiem. Sieć TD(0) ma na tych samych pozycjach tylko {pc(lam0_d1["keep_win_sheep"])}, a w {it(rlv["lam0"]["games"])} partiach z idealnym wilkiem nie przegrała ani razu. Przyczyną jest rozkład danych: o wyniku partii decydują rzadkie pozycje na ścieżce poprawnej gry, a self-play ogląda właśnie je. Finalny gracz został wybrany na partiach: sieć {winner["name"]} bez przeszukiwania przegrała {winner["losses"]} z {it(winner["games"])} partii raportowych.
+Zbudowaliśmy od zera, w samym NumPy, bibliotekę sieci neuronowych (warstwy, propagacja wsteczna, funkcje straty, SGD i Adam) i użyliśmy jej do nauczenia sieci gry w wilka i owce. Grę rozwiązaliśmy całkowicie analizą wsteczną ({it(wo["legal"])} legalnych stanów), co dało idealnego przeciwnika i sędziego do oceny. Porównaliśmy dwa sposoby uczenia sieci wartości: nadzorowane (cele z rozwiązania gry) i ze wzmocnieniem (self-play z TD(λ), bez żadnej wiedzy z rozwiązania). Główny wynik: **uczenie nadzorowane daje lepsze oceny losowych pozycji, a uczenie ze wzmocnieniem lepszą grę**. Sieć nadzorowana utrzymuje wygraną owiec w {pc(bp["test"]["keep_win_sheep"], 2)} losowych pozycji testowych, ale bez przeszukiwania przegrywa część partii z idealnym wilkiem. Sieć TD(0) ma na tych samych pozycjach tylko {pc(lam0_d1["keep_win_sheep"])}, a w {it(rlv["lam0"]["games"])} partiach z idealnym wilkiem nie przegrała ani razu (w najlepszym z trzech ziaren; wyniki RL bez przeszukiwania mocno zależą od ziarna, a λ = 0,7 z przeszukiwaniem na 3 półruchy nie przegrało w żadnym z trzech). Przyczyną jest rozkład danych: o wyniku partii decydują rzadkie pozycje na ścieżce poprawnej gry, a self-play ogląda właśnie je. Finalny gracz został wybrany na partiach: sieć {winner["name"]} bez przeszukiwania przegrała {winner["losses"]} z {it(winner["games"])} partii raportowych.
 
 ## 1. Wstęp i cel
 
@@ -481,7 +496,7 @@ Reguła wskazała {sup_final}, który ma najlepsze miary pozycyjne, ale gra gorz
 
 {table(["model", "d", "utrzym. owce (test)", "owce vs det.", "owce vs idealny", "czas ruchu [ms]"], search_rows)}
 
-Przeszukiwanie kompensuje słabszą sieć: B_none przechodzi od {srch_none[1]["sheep_vs_ideal"]} do {srch_none[3]["sheep_vs_ideal"]} wygranych na {srch_none[3]["games"]} przy $d = 3$. Model {sup_final} przy $d = 3$ wygrał {srch_fin[3]["sheep_vs_ideal"]} z {srch_fin[3]["games"]} partii przy czasie ruchu {fl(srch_fin[3]["ms_per_move"])} ms. Zależność od $d$ nie jest monotoniczna ($d = 2$: {srch_fin[2]["sheep_vs_ideal"]}), co wiążemy z parzystością liści (przy parzystym $d$ liście mają owce na ruchu, przy nieparzystym wilka); to hipoteza, której osobno nie sprawdzaliśmy. Błędy przy większym $d$ dotyczą pozycji ze środka gry, w których skutki złego ruchu leżą kilkanaście półruchów za horyzontem.
+Przeszukiwanie kompensuje słabszą sieć: B_none przechodzi od {srch_none[1]["sheep_vs_ideal"]} do {srch_none[3]["sheep_vs_ideal"]} wygranych na {srch_none[3]["games"]} przy $d = 3$. Model {sup_final} przy $d = 3$ wygrał {srch_fin[3]["sheep_vs_ideal"]} z {srch_fin[3]["games"]} partii przy czasie ruchu {fl(srch_fin[3]["ms_per_move"])} ms. Zależność od $d$ nie jest monotoniczna ($d = 2$: {srch_fin[2]["sheep_vs_ideal"]}), co wyjaśnia parzystość liści: przy nieparzystym $d$ liście drzewa (dla korzenia z owcami na ruchu) mają wilka na ruchu, przy parzystym owce. Sprawdziliśmy to bezpośrednio (`scripts/parity.py`) na {it(pg["roots"])} pozycjach owiec z partii: sieć ocenia liście z owcami na ruchu wyraźnie gorzej (dokładność znaku {pc(pg["all_nodes_sign_acc_owce"], 2)} wobec {pc(pg["all_nodes_sign_acc_wilk"], 2)} dla liści z wilkiem na ruchu), a utrzymanie wygranej owiec na tych pozycjach układa się według parzystości: {", ".join(f"$d = {d}$: {pc(v, 2)}" for d, v in pkw.items())}. Hipoteza parzystości się potwierdza; to korelacja, a nie dowód przyczynowy, ale spójna z wynikami partii. Błędy przy większym $d$ dotyczą pozycji ze środka gry, w których skutki złego ruchu leżą kilkanaście półruchów za horyzontem.
 
 Weryfikacja na większej liczbie partii (95% przedziały Wilsona (1927) dla odsetka przegranych):
 
@@ -507,7 +522,11 @@ Reguła wyboru na walidacji wskazała {tags[best_rl]}, który w partiach jest na
 
 {table(["przebieg", "przegrane owiec, d = 1", "przedział 95%", "owce vs idealny, d = 3"], rlv_rows)}
 
-**Sieć TD(0) bez żadnego przeszukiwania nie przegrała żadnej z {it(rlv["lam0"]["games"])} partii z idealnym wilkiem.** Cel Monte Carlo ($\\lambda = 1$) ma największą wariancję (każdy błąd sieci zmienia cel wszystkich wcześniejszych pozycji partii) i gra najgorzej, choć ma najlepsze miary pozycyjne i najwyższe pokrycie pozycji decyzyjnych. Wariant bez ucinania ma najgorsze miary owiec, ale jako wilk najlepiej wykorzystuje błędy omylnych owiec (wygrywa z owcami z ε = 0,05 w {pc(nocut["wolf_vs_eps_0.05"] / nocut["n_wolf"])} partii), bo uczył się wartości gry przeciw przeciwnikowi, który czasem gra losowo.
+Sieć TD(0) z pierwszego przebiegu bez żadnego przeszukiwania nie przegrała żadnej z {it(rlv["lam0"]["games"])} partii z idealnym wilkiem. **Rozrzut między ziarnami jest jednak duży.** Dla λ = 0 i λ = 0,7 dołożyliśmy po dwa przebiegi z innymi ziarnami (`scripts/seeds_td.py`, przegrane owiec na {it(seeds["games"])} partiach z nowym ziarnem):
+
+{table(["λ", "ziarno", "test: owce", "przegrane, d = 1", "przegrane, d = 3"], seed_rows)}
+
+Dla λ = 0 przegrane przy $d = 1$ wahają się od {s0["losses_d1"]["min"]:.0f} do {s0["losses_d1"]["max"]:.0f}, a przy $d = 3$ od {s0["losses_d3"]["min"]:.0f} do {s0["losses_d3"]["max"]:.0f}: wynik pierwszego przebiegu był szczęściem jednego ziarna. Dla λ = 0,7 jest od {s7["losses_d1"]["min"]:.0f} do {s7["losses_d1"]["max"]:.0f} przy $d = 1$ i od {s7["losses_d3"]["min"]:.0f} do {s7["losses_d3"]["max"]:.0f} przy $d = 3$. **λ = 0,7 jest więc wyraźnie stabilniejsze niż λ = 0**, a połączenie λ = 0,7 z przeszukiwaniem na 3 półruchy okazało się najbardziej odporne na los. Cel Monte Carlo ($\\lambda = 1$) ma największą wariancję (każdy błąd sieci zmienia cel wszystkich wcześniejszych pozycji partii) i gra najgorzej, choć ma najlepsze miary pozycyjne i najwyższe pokrycie pozycji decyzyjnych. Wariant bez ucinania ma najgorsze miary owiec, ale jako wilk najlepiej wykorzystuje błędy omylnych owiec (wygrywa z owcami z ε = 0,05 w {pc(nocut["wolf_vs_eps_0.05"] / nocut["n_wolf"])} partii), bo uczył się wartości gry przeciw przeciwnikowi, który czasem gra losowo.
 
 {fig("rl_partia.png")}
 
@@ -538,8 +557,9 @@ Finalnym graczem jest **{winner["name"]} z $d = {winner["depth"]}$**: sieć nauc
 3. Miary pozycyjne na walidacji nie przewidują wyniku partii; gracza trzeba wybierać na partiach.
 4. Płytkie przeszukiwanie ($d = 3$) wyrównuje różnice między modelami: każdy testowany model wygrywa z nim owcami prawie wszystkie partie z idealnym wilkiem.
 5. Idealny gracz nie jest najlepszym przeciwnikiem dla omylnego rywala; sieci lepiej wykorzystują błędy owiec.
+6. Wyniki RL bez przeszukiwania mocno zależą od ziarna; λ = 0,7 jest stabilniejsze niż λ = 0. Jeden przebieg na konfigurację nie wystarcza do wniosków o różnicach rzędu pojedynczych partii na tysiące.
 
-**Ograniczenia.** Wyniki dotyczą jednej, małej gry z pełnym rozwiązaniem; wnioski o rozkładzie danych mogą zależeć od tego, jak bardzo asymetryczna jest gra. Hiperparametry (krok uczenia, rozmiar bufora, mnożnik wag `path`) nie były strojone systematycznie. Część różnic w partiach (rzędu pojedynczych partii na tysiąc) mieści się w szumie, co pokazują przedziały ufności. Wybór finalnego gracza na partiach z idealnym wilkiem korzysta z solvera jako sędziego, czego w grze bez rozwiązania nie da się zrobić.
+**Ograniczenia.** Wyniki dotyczą jednej, małej gry z pełnym rozwiązaniem; wnioski o rozkładzie danych mogą zależeć od tego, jak bardzo asymetryczna jest gra. Większość konfiguracji ma jeden przebieg (dla RL λ = 0 i 0,7 po trzy ziarna, które pokazały duży rozrzut). Hiperparametry (krok uczenia, rozmiar bufora, mnożnik wag `path`) nie były strojone systematycznie. Część różnic w partiach (rzędu pojedynczych partii na tysiąc) mieści się w szumie, co pokazują przedziały ufności. Wybór finalnego gracza na partiach z idealnym wilkiem korzysta z solvera jako sędziego, czego w grze bez rozwiązania nie da się zrobić.
 
 **Możliwe rozszerzenia.** RL zainicjalizowany siecią nadzorowaną (dostrojenie self-playem); gra n×n (np. kółko i krzyżyk na większej planszy) z warstwą konwolucyjną w bibliotece; głębsze przeszukiwanie z alfa-betą i sieć jako funkcja oceny; uczenie polityki zamiast funkcji wartości.
 
@@ -556,7 +576,7 @@ Finalnym graczem jest **{winner["name"]} z $d = {winner["depth"]}$**: sieć nauc
 
 ## Dodatek: odtwarzanie wyników
 
-Wszystkie wyniki odtwarza `scripts/reproduce.sh` (ok. 70 min na czterech rdzeniach, tryb `--quick` kilka minut), a ten szkic `scripts/make_report.py`. Szczegóły w `README.md`.
+Aplikacja prezentacyjna (`presentation/`, uruchamiana `scripts/present.sh`) pokazuje grę z siecią i animację przepływu aktywacji w three.js; sieć i reguły są tam przepisane do JavaScriptu, a zgodność z Pythonem sprawdza test na ok. 2000 pozycjach. Wszystkie wyniki odtwarza `scripts/reproduce.sh` (ok. 70 min na czterech rdzeniach, tryb `--quick` kilka minut), a ten szkic `scripts/make_report.py`. Szczegóły w `README.md`.
 """
     # nazwy modeli: polski przecinek dziesiętny i jednoznaczny opis dawnego modelu finalnego
     text = text.replace("λ=0.7", "λ = 0,7")
