@@ -1,0 +1,28 @@
+{
+ "selftest": {
+  "vectors": 1967,
+  "moves": 0,
+  "terminal": 0,
+  "rl_v": 0,
+  "sup_v": 0,
+  "rl_move": 0,
+  "sup_move": 0,
+  "solver": 0,
+  "maxDiff": 3.2751579226442118e-15,
+  "failures": [],
+  "ok": true,
+  "seconds": 0.49
+ },
+ "webgl_renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+ "wolf_plies": 34,
+ "wolf_result": "Wygrała sieć",
+ "wolf_summary": "Wygrywają owce: wilk nie ma ruchu. Partia trwała 34 półruchy.",
+ "wolf_seconds": 9.932002067565918,
+ "fps_animation_rl": 59.951025923391036,
+ "sheep_plies": 12,
+ "sheep_result": "Wygrała sieć",
+ "sheep_summary": "Wygrywa wilk: wilk doszedł do dolnego wiersza. Partia trwała 13 półruchów.",
+ "sheep_seconds": 2.606049060821533,
+ "fps_animation_search": 60.011833318036686,
+ "page_errors": []
+}
