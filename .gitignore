@@ -7,10 +7,15 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# Wyniki: wagi .npz, rozwiązanie gry i logi poza gitem; małe pliki JSON z wynikami
-# (potrzebne notebookom) są w repozytorium
+# Wyniki: jawna biała lista. Do repozytorium trafiają tylko małe pliki JSON z wynikami
+# (czytają je notebooki i sprawozdanie) oraz wagi trzech sieci potrzebnych do gry
+# w notebooku 00 bez treningu. Rozwiązanie gry, pozostałe wagi, checkpointy i logi
+# zostają lokalnie (odtwarza je scripts/reproduce.sh).
 data/*
 !data/*.json
+!data/td_lam0.7_model.npz
+!data/ws_value_B_path30.npz
+!data/ttt_value.npz
 
 # System
 .DS_Store
