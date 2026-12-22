@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Wyniki: do repozytorium trafiają tylko małe pliki JSON i wagi modeli *.pt.
+# Rozwiązanie gry i podział danych liczą się same.
+data/*
+!data/*.json
+!data/*.pt
