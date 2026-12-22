@@ -132,7 +132,7 @@ def extract_figures() -> dict[str, tuple[int, str, str]]:
 
 
 def load(name: str) -> dict:
-    return json.loads((DATA_DIR / name).read_text())
+    return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 
 
 # --- formatowanie liczb po polsku ------------------------------------------------
@@ -186,6 +186,42 @@ def main() -> None:
     tf = tr["filters_default"]
     gc, gd, g8, gw = gr["counts"], gr["strategy_default"], gr["strategy_all"], gr["wolf_net_default"]
     seeds = load("ws_td_seeds.json")
+    gen = load("ws_generalization.json")
+    gcnt = gen["counts"]
+    gkw = {(r["net"], r["group"], r["depth"]): r for r in gen["keep_win"]}
+    gname = {"A": "A: widziane w treningu", "B": "B: osiągalne, niewidziane", "C": "C: nieosiągalne ze startów"}
+    ood_rows = [
+        [
+            "RL" if net == "rl" else "nadzorowana",
+            gname[grp],
+            d,
+            pc(gkw[(net, grp, d)]["keep_sheep"]),
+            pc(gkw[(net, grp, d)]["keep_sheep_critical"]),
+            pc(gkw[(net, grp, d)]["keep_wolf"]),
+        ]
+        for net in ("rl", "sup")
+        for grp in ("A", "B", "C")
+        for d in (1, 3)
+    ]
+    gg = gen["games"]
+    gplayer = {"rl_d1": "sieć RL, d = 1", "rl_d3": "sieć RL, d = 3", "sup_d3": "sieć nadzorowana, d = 3"}
+    ggroup = {"C": "C: nieosiągalne", "B_rl": "B: niewidziane przez RL"}
+    gen_game_rows = [
+        [
+            gplayer[p],
+            ggroup[grp],
+            f"{gg[f'{p}_{grp}']['losses']}/{it(gg[f'{p}_{grp}']['games'])}",
+            f"{pc(gg[f'{p}_{grp}']['ci'][0])} do {pc(gg[f'{p}_{grp}']['ci'][1])}",
+        ]
+        for p in ("rl_d1", "rl_d3", "sup_d3")
+        for grp in ("C", "B_rl")
+    ]
+    cust = [c for c in gen["custom_starts"] if "rl_d1" in c and not c["standard"]]
+    cust_rl = sum(c["rl_d1"]["losses"] for c in cust)
+    cust_sup = sum(c["sup_d3"]["losses"] for c in cust)
+    cust_games = sum(c["rl_d1"]["games"] for c in cust)
+    cust_worst = max(cust, key=lambda c: c["rl_d1"]["losses"])
+    cust_bad = sum(c["rl_d1"]["losses"] > 0 for c in cust)
     pg = par["games"]
     pkw = {x["depth"]: x["keep_win_sheep"] for x in pg["by_depth"]}
     s0, s7 = seeds["summary"]["0"], seeds["summary"]["0.7"]
@@ -601,6 +637,20 @@ Finalnym graczem jest **{winner["name"]} z $d = {winner["depth"]}$**: sieć nauc
 
 {fig("graf_strategia_sieci.png")}
 
+### 9.1. Uogólnianie poza rozkład treningowy
+
+Wszystkie wcześniejsze partie zaczynały się od ośmiu standardowych startów, na których trenowała sieć RL. Żeby sprawdzić, czy sieć nauczyła się gry, a nie tylko zapamiętała pozycje, podzieliliśmy pozycje wygrane dla strony na ruchu na trzy grupy, osobno dla każdej sieci: A to pozycje widziane w treningu tej sieci, B to pozycje osiągalne ze startów, ale niewidziane w treningu, a C to pozycje nieosiągalne z żadnego standardowego startu ({it(gcnt["unreachable_legal"])} legalnych pozycji). Pozycji z grupy C nie widziała żadna sieć, bo i self-play, i zbiór z solvera obejmowały tylko pozycje osiągalne. Z każdej grupy losujemy do {it(gen["keep_win"][0]["n_sheep"] + gen["keep_win"][0]["n_wolf"])} pozycji i mierzymy utrzymanie wygranej (kolumna „krytyczne”: tylko pozycje owiec z dokładnie jednym ruchem wygrywającym).
+
+{table(["sieć", "grupa", "d", "owce", "owce, krytyczne", "wilk"], ood_rows)}
+
+Partie owiec przeciw idealnemu losowemu wilkowi, rozpoczęte od losowych pozycji wygranych dla owiec:
+
+{table(["owce", "pozycje startowe", "przegrane owiec", "przedział 95%"], gen_game_rows)}
+
+Dla porównania: ze standardowych startów finalna sieć RL przegrywa owcami 2 na 10 000 partii. Najbardziej obrazowy test to starty z owcami na swoim miejscu i wilkiem postawionym gdziekolwiek na wierszach 5 do 8. Każda taka pozycja jest wygrana dla owiec, ale większość z nich jest nieosiągalna ze standardowych startów. Z {len(cust)} niestandardowych startów sieć RL bez przeszukiwania przegrywa w {cust_bad}, łącznie {it(cust_rl)} z {it(cust_games)} partii; najgorszy jest start z wilkiem na {cust_worst["square"]}, gdy {"zaczyna wilk" if cust_worst["turn"] == "wilk" else "zaczynają owce"} ({cust_worst["rl_d1"]["losses"]} z {cust_worst["rl_d1"]["games"]} przegranych). Sieć nadzorowana z przeszukiwaniem na 3 półruchy przegrywa z tych samych startów {it(cust_sup)} {"partię" if cust_sup == 1 else "partie" if cust_sup % 10 in (2, 3, 4) and cust_sup % 100 not in (12, 13, 14) else "partii"}.
+
+**Wniosek.** Sieć RL wyraźnie gubi się poza rozkładem, na którym trenowała: najbardziej w pozycjach krytycznych i w partiach od nowych startów. Sieć nadzorowana, uczona także na pozycjach po błędach (czyli na szerszym rozkładzie), uogólnia znacznie lepiej, a przeszukiwanie na 3 półruchy częściowo kompensuje błędy obu sieci. To druga strona wniosku z rozdziału 8: self-play skupia dane na pozycjach z rozsądnej gry, co daje świetną grę od standardowych startów, ale słabsze uogólnianie na pozycje, do których rozsądna gra nie prowadzi. W aplikacji prezentacyjnej te pozycje można ustawić w edytorze pozycji („Własna pozycja”).
+
 ## 10. Wnioski, ograniczenia i możliwe rozszerzenia
 
 **Wnioski.**
@@ -611,6 +661,7 @@ Finalnym graczem jest **{winner["name"]} z $d = {winner["depth"]}$**: sieć nauc
 4. Płytkie przeszukiwanie ($d = 3$) wyrównuje różnice między modelami: każdy testowany model wygrywa z nim owcami prawie wszystkie partie z idealnym wilkiem.
 5. Idealny gracz nie jest najlepszym przeciwnikiem dla omylnego rywala; sieci lepiej wykorzystują błędy owiec.
 6. Wyniki RL bez przeszukiwania mocno zależą od ziarna; λ = 0,7 jest stabilniejsze niż λ = 0. Jeden przebieg na konfigurację nie wystarcza do wniosków o różnicach rzędu pojedynczych partii na tysiące.
+7. Sieć RL uogólnia słabiej niż nadzorowana: od nowych pozycji startowych, których nie było w treningu, przegrywa wielokrotnie częściej niż od standardowych startów.
 
 **Ograniczenia.** Wyniki dotyczą jednej, małej gry z pełnym rozwiązaniem; wnioski o rozkładzie danych mogą zależeć od tego, jak bardzo asymetryczna jest gra. Większość konfiguracji ma jeden przebieg (dla RL λ = 0 i 0,7 po trzy ziarna, które pokazały duży rozrzut). Hiperparametry (krok uczenia, rozmiar bufora, mnożnik wag `path`) nie były strojone systematycznie. Część różnic w partiach (rzędu pojedynczych partii na tysiąc) mieści się w szumie, co pokazują przedziały ufności. Wybór finalnego gracza na partiach z idealnym wilkiem korzysta z solvera jako sędziego, czego w grze bez rozwiązania nie da się zrobić.
 
@@ -641,7 +692,7 @@ Aplikacja prezentacyjna (`presentation/`, uruchamiana `scripts/present.sh`) poka
     if bad:
         raise SystemExit("w tekście są pauzy lub półpauzy:\n" + "\n".join(bad))
     DOCS.mkdir(exist_ok=True)
-    (DOCS / "sprawozdanie.md").write_text(text)
+    (DOCS / "sprawozdanie.md").write_text(text, encoding="utf-8", newline="\n")
     words = len(re.findall(r"\w+", re.sub(r"\$[^$]*\$|!\[.*?\]\(.*?\)|\|", " ", text)))
     print(f"zapisano docs/sprawozdanie.md (ok. {words} słów, {len(FIGURES)} rysunków)")
 

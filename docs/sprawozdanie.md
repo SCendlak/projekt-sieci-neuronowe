@@ -359,6 +359,40 @@ Finalnym graczem jest **RL λ = 0,7 z $d = 1$**: sieć nauczona wyłącznie prze
 
 *Rysunek 17. Strategia sieci RL za owce przeciw każdemu wilkowi na tle strategii idealnej (start domyślny).*
 
+### 9.1. Uogólnianie poza rozkład treningowy
+
+Wszystkie wcześniejsze partie zaczynały się od ośmiu standardowych startów, na których trenowała sieć RL. Żeby sprawdzić, czy sieć nauczyła się gry, a nie tylko zapamiętała pozycje, podzieliliśmy pozycje wygrane dla strony na ruchu na trzy grupy, osobno dla każdej sieci: A to pozycje widziane w treningu tej sieci, B to pozycje osiągalne ze startów, ale niewidziane w treningu, a C to pozycje nieosiągalne z żadnego standardowego startu (225 434 legalnych pozycji). Pozycji z grupy C nie widziała żadna sieć, bo i self-play, i zbiór z solvera obejmowały tylko pozycje osiągalne. Z każdej grupy losujemy do 20 000 pozycji i mierzymy utrzymanie wygranej (kolumna „krytyczne”: tylko pozycje owiec z dokładnie jednym ruchem wygrywającym).
+
+| sieć | grupa | d | owce | owce, krytyczne | wilk |
+|---|---|---|---|---|---|
+| RL | A: widziane w treningu | 1 | 96,7% | 90,3% | 99,8% |
+| RL | A: widziane w treningu | 3 | 99,0% | 97,7% | 99,9% |
+| RL | B: osiągalne, niewidziane | 1 | 90,7% | 86,0% | 99,8% |
+| RL | B: osiągalne, niewidziane | 3 | 96,8% | 95,3% | 100,0% |
+| RL | C: nieosiągalne ze startów | 1 | 95,3% | 77,4% | 99,1% |
+| RL | C: nieosiągalne ze startów | 3 | 98,3% | 93,2% | 99,9% |
+| nadzorowana | A: widziane w treningu | 1 | 99,7% | 99,5% | 99,9% |
+| nadzorowana | A: widziane w treningu | 3 | 99,8% | 99,5% | 100,0% |
+| nadzorowana | B: osiągalne, niewidziane | 1 | 99,6% | 99,0% | 99,9% |
+| nadzorowana | B: osiągalne, niewidziane | 3 | 99,8% | 99,7% | 100,0% |
+| nadzorowana | C: nieosiągalne ze startów | 1 | 99,1% | 94,5% | 99,8% |
+| nadzorowana | C: nieosiągalne ze startów | 3 | 99,7% | 98,4% | 99,9% |
+
+Partie owiec przeciw idealnemu losowemu wilkowi, rozpoczęte od losowych pozycji wygranych dla owiec:
+
+| owce | pozycje startowe | przegrane owiec | przedział 95% |
+|---|---|---|---|
+| sieć RL, d = 1 | C: nieosiągalne | 73/1 000 | 5,8% do 9,1% |
+| sieć RL, d = 1 | B: niewidziane przez RL | 168/1 000 | 14,6% do 19,2% |
+| sieć RL, d = 3 | C: nieosiągalne | 33/1 000 | 2,4% do 4,6% |
+| sieć RL, d = 3 | B: niewidziane przez RL | 58/1 000 | 4,5% do 7,4% |
+| sieć nadzorowana, d = 3 | C: nieosiągalne | 5/1 000 | 0,2% do 1,2% |
+| sieć nadzorowana, d = 3 | B: niewidziane przez RL | 6/1 000 | 0,3% do 1,3% |
+
+Dla porównania: ze standardowych startów finalna sieć RL przegrywa owcami 2 na 10 000 partii. Najbardziej obrazowy test to starty z owcami na swoim miejscu i wilkiem postawionym gdziekolwiek na wierszach 5 do 8. Każda taka pozycja jest wygrana dla owiec, ale większość z nich jest nieosiągalna ze standardowych startów. Z 24 niestandardowych startów sieć RL bez przeszukiwania przegrywa w 18, łącznie 561 z 4 800 partii; najgorszy jest start z wilkiem na e5, gdy zaczynają owce (200 z 200 przegranych). Sieć nadzorowana z przeszukiwaniem na 3 półruchy przegrywa z tych samych startów 1 partię.
+
+**Wniosek.** Sieć RL wyraźnie gubi się poza rozkładem, na którym trenowała: najbardziej w pozycjach krytycznych i w partiach od nowych startów. Sieć nadzorowana, uczona także na pozycjach po błędach (czyli na szerszym rozkładzie), uogólnia znacznie lepiej, a przeszukiwanie na 3 półruchy częściowo kompensuje błędy obu sieci. To druga strona wniosku z rozdziału 8: self-play skupia dane na pozycjach z rozsądnej gry, co daje świetną grę od standardowych startów, ale słabsze uogólnianie na pozycje, do których rozsądna gra nie prowadzi. W aplikacji prezentacyjnej te pozycje można ustawić w edytorze pozycji („Własna pozycja”).
+
 ## 10. Wnioski, ograniczenia i możliwe rozszerzenia
 
 **Wnioski.**
@@ -369,6 +403,7 @@ Finalnym graczem jest **RL λ = 0,7 z $d = 1$**: sieć nauczona wyłącznie prze
 4. Płytkie przeszukiwanie ($d = 3$) wyrównuje różnice między modelami: każdy testowany model wygrywa z nim owcami prawie wszystkie partie z idealnym wilkiem.
 5. Idealny gracz nie jest najlepszym przeciwnikiem dla omylnego rywala; sieci lepiej wykorzystują błędy owiec.
 6. Wyniki RL bez przeszukiwania mocno zależą od ziarna; λ = 0,7 jest stabilniejsze niż λ = 0. Jeden przebieg na konfigurację nie wystarcza do wniosków o różnicach rzędu pojedynczych partii na tysiące.
+7. Sieć RL uogólnia słabiej niż nadzorowana: od nowych pozycji startowych, których nie było w treningu, przegrywa wielokrotnie częściej niż od standardowych startów.
 
 **Ograniczenia.** Wyniki dotyczą jednej, małej gry z pełnym rozwiązaniem; wnioski o rozkładzie danych mogą zależeć od tego, jak bardzo asymetryczna jest gra. Większość konfiguracji ma jeden przebieg (dla RL λ = 0 i 0,7 po trzy ziarna, które pokazały duży rozrzut). Hiperparametry (krok uczenia, rozmiar bufora, mnożnik wag `path`) nie były strojone systematycznie. Część różnic w partiach (rzędu pojedynczych partii na tysiąc) mieści się w szumie, co pokazują przedziały ufności. Wybór finalnego gracza na partiach z idealnym wilkiem korzysta z solvera jako sędziego, czego w grze bez rozwiązania nie da się zrobić.
 

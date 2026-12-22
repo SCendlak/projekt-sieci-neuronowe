@@ -102,6 +102,7 @@ step "7/9 eksport do aplikacji prezentacyjnej (graf gry, drzewo ruchów) i test 
 uv run python -u scripts/export_web.py
 uv run python -u scripts/export_graph.py
 uv run python -u scripts/export_tree.py
+uv run python -u scripts/generalization.py $([ "$QUICK" = 1 ] && echo --quick)
 if command -v node > /dev/null; then
     node presentation/selftest.mjs
 else

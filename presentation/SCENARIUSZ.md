@@ -50,8 +50,14 @@
    * **3, strategie.** Owcom do wygranej wystarcza 1523 pozycje. Zaznacz „strategia sieci RL”: niebieskie ruchy sieci są idealne, żółte inne, ale też wygrywające, a 7 czerwonych traci wygraną. Istnieje więc wilk, który ogra sieć, tylko musi trafić w te kilka pozycji.
 
    **G** albo **Esc** wraca do gry bez utraty partii.
-8. **AI kontra AI** ([OSOBA], jeśli jest czas). Na ekranie startowym rozwiń **Więcej opcji**, wybierz wilka i owce (na przykład sieć nadzorowana z przeszukiwaniem jako wilk przeciw sieci RL jako owce) i kliknij **AI kontra AI**. Przy szybkości „natychmiast” cała partia trwa kilka sekund. Gracz idealny i losowy grają bez animacji sieci, z krótkim opisem w pasku na dole. Przewodnik (**A**) działa też tutaj i zatrzymuje autogrę.
-9. **Pytania.** Na koniec można znów włączyć demo (**D**).
+8. **Zaskoczcie sieć: własna pozycja** ([OSOBA], 2 min, opcjonalnie). Klawisz **E** albo przycisk „Własna pozycja” na ekranie startowym. Najważniejsze zdanie: **sieć RL trenowała tylko na 4 polach startowych wilka; jak poradzi sobie z pozycją, której nigdy nie widziała?**
+   * Kliknij przykład „Wilk na e5, zaczynają owce”: owce stoją na swoim miejscu, wilk na środku planszy. Przy idealnej grze owce wygrywają, ale etykiety mówią, że pozycja jest nieosiągalna ze startów i nowa dla obu sieci. Tabelka pod spodem: na takich pozycjach sieć RL utrzymuje wygraną rzadziej niż nadzorowana.
+   * **AI kontra AI**: sieć RL jako owce przegrywa z tej pozycji z idealnym wilkiem w każdej z 200 partii testowych. Potem **Otwórz w drzewie**: widać, że już pierwszy ruch owiec sieci traci wygraną.
+   * Dla kontrastu przykład z zielonym znaczkiem (np. wilk na c7): też nowa pozycja, a sieć wygrywa.
+   * Gość może sam postawić wilka (tryb „stawiasz: wilka”, klik na pole) i spróbować ograć sieć wilkiem.
+   * Wniosek: self-play uczy świetnie grać od znanych startów, ale słabiej uogólnia; sieć nadzorowana, uczona na szerszym zbiorze pozycji, gubi się dużo rzadziej.
+9. **AI kontra AI** ([OSOBA], jeśli jest czas). Na ekranie startowym rozwiń **Więcej opcji**, wybierz wilka i owce (na przykład sieć nadzorowana z przeszukiwaniem jako wilk przeciw sieci RL jako owce) i kliknij **AI kontra AI**. Przy szybkości „natychmiast” cała partia trwa kilka sekund. Gracz idealny i losowy grają bez animacji sieci, z krótkim opisem w pasku na dole. Przewodnik (**A**) działa też tutaj i zatrzymuje autogrę.
+10. **Pytania.** Na koniec można znów włączyć demo (**D**).
 
 ## Skróty klawiszowe
 
@@ -78,6 +84,7 @@
 | + / − | szybkość animacji (od „natychmiast” do „bardzo wolno”) |
 | R | reset widoku kamery |
 | N | nowa gra (ekran startowy) |
+| E | edytor pozycji („Własna pozycja”; Esc zamyka) |
 | mysz | obrót sceny (przeciąganie), przybliżenie (kółko) |
 
 ## Punkty do omówienia
