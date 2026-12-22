@@ -47,6 +47,7 @@ uvx ruff check src tests scripts
 Aplikacja do pokazu na żywo (projektor, gra z publicznością) jest w `presentation/`: plansza, gra z finalnym graczem albo z siecią nadzorowaną z przeszukiwaniem, a obok animacja sieci w three.js (aktywacje płyną przez warstwy przy każdym ruchu AI) i ocena idealna z rozwiązania gry. Dodatkowo:
 
 * **AI kontra AI**: na ekranie startowym osobny wybór gracza dla wilka i owiec (sieć RL, sieć nadzorowana z przeszukiwaniem, gracz idealny, gracz losowy); partia toczy się sama z animacją sieci. **Demo w pętli** (klawisz D albo adres `?demo`) gra kolejne partie z losowym polem startowym wilka i liczy wyniki, do puszczenia przed prezentacją.
+* **Graf gry** (klawisz G albo przycisk „Graf gry”): cała gra jako graf, w czterech poziomach. A: przegląd warstw (suma wierszy owiec P i strona na ruchu; każdy ruch to warstwa w prawo, więc gra jest skończona) z najdłuższą idealną partią i animacją kolejności solvera. B: wszystkie 1 788 326 osiągalnych pozycji jako punkty WebGL z przybliżaniem, podglądem planszy, rodzicami i dziećmi klikniętej pozycji, jej typem (pewna, decyzyjna, krytyczna, przegrana), ruchem idealnym i ruchem sieci RL oraz nakładkami (idealne partie, pozycje decyzyjne i krytyczne, błędy sieci RL, partie w aplikacji, pozycje widziane przez sieci w treningu). C: strategie jako czytelne grafy: idealne owce przeciw każdemu wilkowi, porównanie ze strategią sieci RL (ruchy tracące wygraną na czerwono) i sieć RL za wilka. D: lejek policzalności od 76 mln ustawień do pozycji z partii rozegranych w aplikacji. Dane eksportuje `scripts/export_graph.py` (ok. 9,6 MB w `presentation/data/graph_*`, razem z rysunkami `docs/figures/graf_*.png`).
 * **Przewodnik „Jak sieć podjęła decyzję”** (klawisz A): 11 kroków po ostatniej decyzji sieci z prawdziwymi liczbami (pozycja, legalne ruchy, kodowanie 65 wejść, warstwy, wyjście i negamax, oceny kandydatów, wybór, ocena idealna, skąd wagi, użyte narzędzia). Wszystko poza omawianym elementem jest przyciemnione. Nawigacja: spacja albo →, ←, Esc. Treść kroków do edycji w `presentation/js/tour_content.js`. Statyczny widok architektury: Shift+A.
 
 ```bash
@@ -56,6 +57,7 @@ scripts/present.sh      # serwer http://localhost:8000/ i otwarcie przeglądarki
 * Ściąga dla prowadzących z kolejnością pokazu i skrótami klawiszowymi: `presentation/SCENARIUSZ.md`.
 * Sieć i reguły gry są przepisane do JavaScriptu; wagi i dane eksportuje `scripts/export_web.py`. Zgodność z Pythonem (legalne ruchy, koniec gry, wyjście sieci do 10⁻⁶, wybrany ruch, dane z rozwiązania) sprawdza `node presentation/selftest.mjs` (także w pytest) albo strona `?selftest`.
 * Sprawdzenie w przeglądarce bez okna (partie kliknięciami, AI kontra AI, demo w pętli, przewodnik w przód i w tył dla obu sieci), ze zrzutami ekranu (`presentation/screenshots/`, w tym każdy krok przewodnika: `tour_rl_XX.png`) i pomiarem klatek na sekundę: `uv run --with playwright python scripts/present_check.py` (najpierw raz `uv run --with playwright playwright install chromium`).
+* Sprawdzenie widoku grafu w Chromium i Firefoksie (najechanie, kliknięcie, nakładki, wszystkie poziomy, kl./s, zrzuty `presentation/screenshots/graph_*.png`): `uv run --with playwright python scripts/graph_check.py` (raz `uv run --with playwright playwright install chromium firefox`).
 * Notebook `07_prezentacja` osadza stronę w ramce (serwer musi działać).
 
 ## Notebooki
@@ -83,6 +85,7 @@ src/wilk/
   ttt_widget.py      widget kółka i krzyżyka
   wolfsheep.py       wilk i owce: reguły, reprezentacja bitowa, indeks stanu
   wolfsheep_solve.py analiza wsteczna, osiągalność, dostęp do rozwiązania
+  ws_graph.py        graf gry: warstwy, przegląd, typy pozycji, podgrafy strategii (idealnej i sieci)
   ws_value.py        kodowanie 65 wejść, cele, wagi, gracze, miary (uczenie nadzorowane)
   ws_search.py       sieć + negamax na d półruchów
   ws_td.py           self-play i TD(λ)
@@ -103,7 +106,7 @@ scripts/reproduce.sh            # wszystko od zera, ok. 90 min na 4 rdzeniach
 scripts/reproduce.sh --quick    # mały budżet, ok. 2 min: sprawdza, czy wszystko się spina
 ```
 
-Skrypt wykonuje po kolei: rozwiązanie gry, uczenie nadzorowane (`scripts/train_supervised.py`), dostrojenie i przeszukiwanie (`search_experiments.py`, `verify_search.py`), przebiegi TD(λ) po cztery równolegle (`train_td.py`), wybór finalnego gracza i rozrzut między ziarnami (`select_player.py`, `seeds_td.py`), eksport do prezentacji z testem zgodności JS (`export_web.py`), wykonanie wszystkich notebooków i szkic sprawozdania (`basic_stats.py`, `make_report.py`). Wymaga basha (na Windowsie: Git Bash albo WSL).
+Skrypt wykonuje po kolei: rozwiązanie gry, uczenie nadzorowane (`scripts/train_supervised.py`), dostrojenie i przeszukiwanie (`search_experiments.py`, `verify_search.py`), przebiegi TD(λ) po cztery równolegle (`train_td.py`), wybór finalnego gracza i rozrzut między ziarnami (`select_player.py`, `seeds_td.py`), eksport do prezentacji z grafem gry i testem zgodności JS (`export_web.py`, `export_graph.py`), wykonanie wszystkich notebooków i szkic sprawozdania (`basic_stats.py`, `make_report.py`). Wymaga basha (na Windowsie: Git Bash albo WSL).
 
 Tryb `--quick` zapisuje wyniki pod tymi samymi nazwami co tryb pełny, dlatego uruchamiaj go na czystej kopii repozytorium albo ze zmienną `WILK_DATA` wskazującą pusty katalog (`WILK_DATA=/tmp/wilk scripts/reproduce.sh --quick`). Skrypt odmówi pracy w trybie `--quick`, jeśli w `data/` są już wagi.
 

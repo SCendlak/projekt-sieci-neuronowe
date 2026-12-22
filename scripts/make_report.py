@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 FIG = DOCS / "figures"
 
-# (notebook, fragment kodu komórki, plik, podpis)
+# (notebook, fragment kodu komórki, plik, podpis); notebook None: rysunek z scripts/export_graph.py
 FIGURES = [
     ("01_siec_od_zera", "XOR: spadek straty", "xor_strata.png", "XOR: spadek straty BCE dla Adama i SGD z momentum."),
     ("01_siec_od_zera", "XOR: granica decyzyjna", "xor_granica.png", "XOR: granica decyzyjna sieci 2, 8, 1."),
@@ -57,6 +57,24 @@ FIGURES = [
         "Idealna partia ze startu domyślnego, co czwarty półruch.",
     ),
     (
+        None,
+        None,
+        "graf_policzalnosc.png",
+        "Policzalność gry: od wszystkich ustawień pionków do pozycji widzianych przez sieci (skala logarytmiczna).",
+    ),
+    (
+        None,
+        None,
+        "graf_przeglad.png",
+        "Przegląd grafu gry: warstwy według sumy wierszy owiec P, kubełki według wyniku, najdłuższa idealna partia.",
+    ),
+    (
+        None,
+        None,
+        "graf_strategia.png",
+        "Strategia idealnych owiec ze startu domyślnego: owce jeden ruch optymalny, wilk wszystkie ruchy.",
+    ),
+    (
         "04_wilk_i_owce_nadzorowane",
         "strata walidacyjna (z wagami wariantu)",
         "nadz_trening.png",
@@ -87,6 +105,12 @@ FIGURES = [
         "rl_partia.png",
         "Sieć RL (owce) przeciw idealnemu deterministycznemu wilkowi.",
     ),
+    (
+        None,
+        None,
+        "graf_strategia_sieci.png",
+        "Strategia sieci RL za owce przeciw każdemu wilkowi na tle strategii idealnej (start domyślny).",
+    ),
 ]
 
 
@@ -94,6 +118,11 @@ def extract_figures() -> dict[str, tuple[int, str, str]]:
     FIG.mkdir(parents=True, exist_ok=True)
     out = {}
     for k, (nb_name, fragment, fname, caption) in enumerate(FIGURES, 1):
+        if nb_name is None:
+            if not (FIG / fname).exists():
+                raise SystemExit(f"brak {fname}: najpierw uv run python scripts/export_graph.py")
+            out[fname] = (k, fname, caption)
+            continue
         nb = nbformat.read(ROOT / "notebooks" / f"{nb_name}.ipynb", 4)
         cell = next(c for c in nb.cells if c.cell_type == "code" and fragment in c.source)
         png = next(o["data"]["image/png"] for o in cell.outputs if "image/png" in o.get("data", {}))
@@ -152,6 +181,8 @@ def main() -> None:
     )
     nn, ttt, wo, err = b["nn"], b["ttt"], b["ws"], b["errors"]
     par = load("ws_parity.json")
+    gr = load("ws_graph.json")
+    gc, gd, g8, gw = gr["counts"], gr["strategy_default"], gr["strategy_all"], gr["wolf_net_default"]
     seeds = load("ws_td_seeds.json")
     pg = par["games"]
     pkw = {x["depth"]: x["keep_win_sheep"] for x in pg["by_depth"]}
@@ -450,6 +481,22 @@ Przeciw minimaksowi rozgałęzionemu po wszystkich ruchach optymalnych sieć zre
 
 {fig("wo_idealna_partia.png")}
 
+### 5.1. Graf gry i jego policzalność
+
+Pozycje i ruchy tworzą skończony graf skierowany bez cykli. Jeśli warstwą pozycji nazwiemy $2P + s$ ($s = 1$, gdy na ruchu są owce), każdy ruch przenosi grę dokładnie o jedną warstwę w prawo, warstw jest 58, a partia ma najwyżej 57 półruchów. Cały graf da się więc policzyć i narysować (rysunek {figs["graf_policzalnosc.png"][0]}). Wszystkich ustawień czterech owiec i wilka na różnych polach szachownicy, ze stroną na ruchu, jest {it(gc["all64"])}. Na 32 ciemnych polach zostaje {it(gc["index"])} indeksów, legalnych jest {it(gc["legal"])}, a osiągalnych z ośmiu startów {it(gc["reachable"])}. Łączą je {it(gr["transitions"])} przejścia. Sieć nadzorowana uczyła się na {it(gc["seen_sup"])} z nich ({pc(gc["seen_sup"] / gc["reachable"])}), a sieć RL w 1,5 mln partii samouczenia odwiedziła {it(gc["seen_rl"])} ({pc(gc["seen_rl"] / gc["reachable"])}).
+
+Pozycje dzielimy według tego, co może w nich zepsuć strona na ruchu. **Decyzyjna** to pozycja wygrana, w której co najmniej jeden ruch traci wygraną ({it(gc["decision"])} pozycji). **Krytyczna** to decyzyjna z dokładnie jednym ruchem wygrywającym ({it(gc["critical"])}); tu sieć musi trafić jedyny ruch. Pozostałe to pozycje **pewne** (każdy ruch wygrywa, {it(gc["types"]["pewna"])}), **przegrane** ({it(gc["types"]["przegrana"])}) i końcowe ({it(gc["terminal"])}). Finalna sieć RL bez przeszukiwania gra poprawnie w {pc(gc["rl_decision_ok"] / gc["decision"])} pozycji decyzyjnych i w {pc(gc["rl_critical_ok"] / gc["critical"])} krytycznych.
+
+{fig("graf_policzalnosc.png")}
+
+Przegląd (rysunek {figs["graf_przeglad.png"][0]}) skleja pozycje warstwy w {gr["overview_nodes"]} kubełków według wyniku przy idealnej grze, a przejścia w {gr["overview_edges"]} wstęgi. Pas wygranych owiec jest wąski: większość pozycji powstaje po błędach owiec. Najdłuższa idealna partia ({gr["longest_ideal_plies"]} półruchy) kończy się zamknięciem wilka przy $P = {gr["longest_ideal_plies"] // 2}$.
+
+{fig("graf_przeglad.png")}
+
+Do wygranej owcom wystarcza jednak mały fragment grafu. Jeśli owce grają jeden ustalony ruch optymalny, a wilk wszystkimi ruchami, ze startu domyślnego powstaje graf {it(gd["ideal_nodes"])} pozycji i {it(gd["ideal_edges"])} przejść, a z ośmiu startów {it(g8["ideal_nodes"])} pozycji (rysunek {figs["graf_strategia.png"][0]}). Każda jego ścieżka kończy się wygraną owiec; jest w nim {it(gc["ideal_sub_decision"])} pozycji decyzyjnych, w tym {it(gc["ideal_sub_critical"])} krytycznych. Wszystkie trzy poziomy grafu można oglądać w aplikacji prezentacyjnej (widok „Graf gry”, `scripts/export_graph.py`).
+
+{fig("graf_strategia.png")}
+
 ## 6. Uczenie nadzorowane
 
 **Dane i kodowanie.** Zbiór to {it(wo["reachable_nonterminal"])} osiągalnych stanów nieterminalnych, podzielonych losowo 80/10/10 na trening ({it(n_train)}), walidację i test. Sieć dostaje 65 wejść: 32 bity owiec, 32 bity wilka (one-hot) i bit strony na ruchu. Architektura: 65, 128 (ReLU), 64 (ReLU), 1 (tanh), {it(bn["n_params"])} parametrów, MSE, Adam, 150 000 kroków (paczki po 256) z early stopping na walidacji.
@@ -547,6 +594,10 @@ Raport (ziarno B):
 {table(["rola", "gracz", "przegrane owiec", "przedział 95%", "owce vs det.", "wilk vs ε = 0,05 / 0,1 / 0,3"], b_rows)}
 
 Finalnym graczem jest **{winner["name"]} z $d = {winner["depth"]}$**: sieć nauczona wyłącznie przez self-play, bez przeszukiwania.
+
+**Po jakich rozwiązaniach porusza się finalna sieć.** Graf z rozdziału 5.1 pozwala sprawdzić strategię sieci w całości, a nie tylko na próbce partii. Gdy sieć gra za owce, a wilk wszystkimi legalnymi ruchami, ze startu domyślnego powstaje {it(gd["net_nodes"])} pozycji, zanim sieć straci wygraną (bez ucinania {it(gd["net_full_nodes"])}). Ze strategią idealną ma {it(gd["common_nodes"])} pozycji wspólnych. Z {it(gd["net_sheep_moves"])} ruchów sieci {it(gd["net_same_as_ideal"])} to ruch idealny, {it(gd["net_other_but_wins"])} to inny ruch, który nadal wygrywa (zwykle wolniej), a **{gd["net_loses_win"]} traci wygraną** (rysunek {figs["graf_strategia_sieci.png"][0]}). Z ośmiu startów takich ruchów jest {g8["net_loses_win"]}. Istnieje więc wilk, który ogrywa finalną sieć; w partiach z idealnym losowym wilkiem zdarza się to rzadko, bo musi on trafić właśnie w te kilka pozycji. Gdy sieć gra za wilka przeciw owcom grającym wszystkimi ruchami optymalnymi, graf ma {it(gw["nodes"])} pozycji zamiast {it(gw["all_wolf_nodes"])}, a sieć wybiera najdłuższą obronę w {pc(gw["wolf_longest_defence"] / gw["wolf_moves"])} decyzji.
+
+{fig("graf_strategia_sieci.png")}
 
 ## 10. Wnioski, ograniczenia i możliwe rozszerzenia
 

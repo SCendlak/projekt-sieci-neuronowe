@@ -33,8 +33,15 @@
 
    Po **Esc** gra toczy się dalej od miejsca, w którym stanęła.
 5. **Koniec partii gościa.** Ekran z wynikiem, liczbą półruchów i listą „momentów decydujących”, czyli ruchów, którymi gość oddał wygraną (gdy grał owcami).
-6. **AI kontra AI** ([OSOBA], jeśli jest czas). Na ekranie startowym wybierz wilka i owce (na przykład sieć nadzorowana z przeszukiwaniem jako wilk przeciw sieci RL jako owce) i kliknij **AI kontra AI**. Przy szybkości „natychmiast” cała partia trwa kilka sekund. Gracz idealny i losowy grają bez animacji sieci, z krótkim opisem w pasku na dole. Przewodnik (**A**) działa też tutaj i zatrzymuje autogrę.
-7. **Pytania.** Na koniec można znów włączyć demo (**D**).
+6. **Graf gry** (klawisz **G**, [OSOBA], 2 do 3 min). Najważniejsze zdanie: **sieć nie zna tego grafu, uczyła się tylko z partii.** Kolejność:
+   * **1, przegląd.** Oś x to suma wierszy owiec P: owce idą tylko do przodu, więc gra płynie w prawo i kończy się najpóźniej po 57 półruchach. Gra jest skończona. Przycisk „Jak liczył solver” (albo **S**) wypełnia warstwy od P = 28 w dół, czyli od końca gry do startu, tak jak liczyła analiza wsteczna. Biała linia to najdłuższa idealna partia, 44 półruchy.
+   * **4, policzalność.** Lejek od 76 mln ustawień przez 1,79 mln pozycji osiągalnych do tych, które sieć RL widziała w treningu (37%), i do pozycji z partii rozegranych dziś na sali (zielone paski, rosną na żywo).
+   * **2, wszystkie pozycje.** 1,79 mln punktów. Włącz „partie w aplikacji”: partia gościa to cienka zielona linia w ogromnym grafie. Kliknij pozycję: typ (pewna, decyzyjna, krytyczna, przegrana), biała krawędź to ruch idealny, różowa przerywana to ruch sieci. Nakładka „krytyczne”: pozycje, w których tylko jeden ruch wygrywa; sieć trafia go w 92%.
+   * **3, strategie.** Owcom do wygranej wystarcza 1523 pozycje. Zaznacz „strategia sieci RL”: niebieskie ruchy sieci są idealne, żółte inne, ale też wygrywające, a 7 czerwonych traci wygraną. Istnieje więc wilk, który ogra sieć, tylko musi trafić w te kilka pozycji.
+
+   **G** albo **Esc** wraca do gry bez utraty partii.
+7. **AI kontra AI** ([OSOBA], jeśli jest czas). Na ekranie startowym wybierz wilka i owce (na przykład sieć nadzorowana z przeszukiwaniem jako wilk przeciw sieci RL jako owce) i kliknij **AI kontra AI**. Przy szybkości „natychmiast” cała partia trwa kilka sekund. Gracz idealny i losowy grają bez animacji sieci, z krótkim opisem w pasku na dole. Przewodnik (**A**) działa też tutaj i zatrzymuje autogrę.
+8. **Pytania.** Na koniec można znów włączyć demo (**D**).
 
 ## Skróty klawiszowe
 
@@ -46,6 +53,10 @@
 | spacja albo → | w przewodniku: następny krok |
 | ← | w przewodniku: poprzedni krok |
 | Esc | wyjście z przewodnika |
+| G | widok „Graf gry” (wł./wył.; Esc też zamyka) |
+| 1, 2, 3, 4 | w grafie: przegląd, wszystkie pozycje, strategie, policzalność |
+| S | w grafie: animacja kolejności solvera (poziomy 1 i 2) |
+| R, + / − | w grafie: dopasowanie widoku, przybliżenie |
 | Shift+A | statyczny widok architektury (tabela warstw i parametrów) |
 | I | ocena idealna z rozwiązania gry |
 | K | animacja krok po kroku (wł./wył.); spacja: następny etap |

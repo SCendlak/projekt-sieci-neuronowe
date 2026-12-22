@@ -135,6 +135,28 @@ Przeciw minimaksowi rozgałęzionemu po wszystkich ruchach optymalnych sieć zre
 
 *Rysunek 7. Idealna partia ze startu domyślnego, co czwarty półruch.*
 
+### 5.1. Graf gry i jego policzalność
+
+Pozycje i ruchy tworzą skończony graf skierowany bez cykli. Jeśli warstwą pozycji nazwiemy $2P + s$ ($s = 1$, gdy na ruchu są owce), każdy ruch przenosi grę dokładnie o jedną warstwę w prawo, warstw jest 58, a partia ma najwyżej 57 półruchów. Cały graf da się więc policzyć i narysować (rysunek 8). Wszystkich ustawień czterech owiec i wilka na różnych polach szachownicy, ze stroną na ruchu, jest 76 245 120. Na 32 ciemnych polach zostaje 2 301 440 indeksów, legalnych jest 2 013 760, a osiągalnych z ośmiu startów 1 788 326. Łączą je 6 805 800 przejścia. Sieć nadzorowana uczyła się na 1 332 139 z nich (74,5%), a sieć RL w 1,5 mln partii samouczenia odwiedziła 660 325 (36,9%).
+
+Pozycje dzielimy według tego, co może w nich zepsuć strona na ruchu. **Decyzyjna** to pozycja wygrana, w której co najmniej jeden ruch traci wygraną (130 957 pozycji). **Krytyczna** to decyzyjna z dokładnie jednym ruchem wygrywającym (60 206); tu sieć musi trafić jedyny ruch. Pozostałe to pozycje **pewne** (każdy ruch wygrywa, 745 560), **przegrane** (788 657) i końcowe (123 152). Finalna sieć RL bez przeszukiwania gra poprawnie w 94,7% pozycji decyzyjnych i w 92,2% krytycznych.
+
+![Rysunek 8. Policzalność gry: od wszystkich ustawień pionków do pozycji widzianych przez sieci (skala logarytmiczna).](figures/graf_policzalnosc.png)
+
+*Rysunek 8. Policzalność gry: od wszystkich ustawień pionków do pozycji widzianych przez sieci (skala logarytmiczna).*
+
+Przegląd (rysunek 9) skleja pozycje warstwy w 154 kubełków według wyniku przy idealnej grze, a przejścia w 204 wstęgi. Pas wygranych owiec jest wąski: większość pozycji powstaje po błędach owiec. Najdłuższa idealna partia (44 półruchy) kończy się zamknięciem wilka przy $P = 22$.
+
+![Rysunek 9. Przegląd grafu gry: warstwy według sumy wierszy owiec P, kubełki według wyniku, najdłuższa idealna partia.](figures/graf_przeglad.png)
+
+*Rysunek 9. Przegląd grafu gry: warstwy według sumy wierszy owiec P, kubełki według wyniku, najdłuższa idealna partia.*
+
+Do wygranej owcom wystarcza jednak mały fragment grafu. Jeśli owce grają jeden ustalony ruch optymalny, a wilk wszystkimi ruchami, ze startu domyślnego powstaje graf 1 523 pozycji i 2 085 przejść, a z ośmiu startów 3 036 pozycji (rysunek 10). Każda jego ścieżka kończy się wygraną owiec; jest w nim 1 524 pozycji decyzyjnych, w tym 262 krytycznych. Wszystkie trzy poziomy grafu można oglądać w aplikacji prezentacyjnej (widok „Graf gry”, `scripts/export_graph.py`).
+
+![Rysunek 10. Strategia idealnych owiec ze startu domyślnego: owce jeden ruch optymalny, wilk wszystkie ruchy.](figures/graf_strategia.png)
+
+*Rysunek 10. Strategia idealnych owiec ze startu domyślnego: owce jeden ruch optymalny, wilk wszystkie ruchy.*
+
 ## 6. Uczenie nadzorowane
 
 **Dane i kodowanie.** Zbiór to 1 665 174 osiągalnych stanów nieterminalnych, podzielonych losowo 80/10/10 na trening (1 332 139), walidację i test. Sieć dostaje 65 wejść: 32 bity owiec, 32 bity wilka (one-hot) i bit strony na ruchu. Architektura: 65, 128 (ReLU), 64 (ReLU), 1 (tanh), 16 769 parametrów, MSE, Adam, 150 000 kroków (paczki po 256) z early stopping na walidacji.
@@ -170,9 +192,9 @@ Dlatego dodaliśmy wagi `path`: przechodzimy grę od wszystkich startów, owce w
 | B_bal | 0/8 | 333/1000 |
 | B_path | 8/8 | 969/1000 |
 
-![Rysunek 8. Uczenie nadzorowane: strata walidacyjna dla celów A i B oraz trzech trybów wag.](figures/nadz_trening.png)
+![Rysunek 11. Uczenie nadzorowane: strata walidacyjna dla celów A i B oraz trzech trybów wag.](figures/nadz_trening.png)
 
-*Rysunek 8. Uczenie nadzorowane: strata walidacyjna dla celów A i B oraz trzech trybów wag.*
+*Rysunek 11. Uczenie nadzorowane: strata walidacyjna dla celów A i B oraz trzech trybów wag.*
 
 **Uogólnianie.** Przy tym samym budżecie kroków i early stopping trenowaliśmy na coraz większej części stanów:
 
@@ -192,13 +214,13 @@ Miara pozycyjna rośnie płynnie, a wynik partii skokowo, bo partia wymaga kilku
 | 64, 32 | 6 337 | 98,71% | 988/1000 |
 | 128, 64 | 16 769 | 99,56% | 974/1000 |
 
-![Rysunek 9. Uogólnianie: utrzymanie wygranej na teście i wygrane owiec w partiach w zależności od ilości danych.](figures/nadz_uogolnianie.png)
+![Rysunek 12. Uogólnianie: utrzymanie wygranej na teście i wygrane owiec w partiach w zależności od ilości danych.](figures/nadz_uogolnianie.png)
 
-*Rysunek 9. Uogólnianie: utrzymanie wygranej na teście i wygrane owiec w partiach w zależności od ilości danych.*
+*Rysunek 12. Uogólnianie: utrzymanie wygranej na teście i wygrane owiec w partiach w zależności od ilości danych.*
 
-![Rysunek 10. Przykłady błędnych ruchów sieci nadzorowanej (strzałka) w testowych pozycjach owiec.](figures/nadz_bledy.png)
+![Rysunek 13. Przykłady błędnych ruchów sieci nadzorowanej (strzałka) w testowych pozycjach owiec.](figures/nadz_bledy.png)
 
-*Rysunek 10. Przykłady błędnych ruchów sieci nadzorowanej (strzałka) w testowych pozycjach owiec.*
+*Rysunek 13. Przykłady błędnych ruchów sieci nadzorowanej (strzałka) w testowych pozycjach owiec.*
 
 ## 7. Sieć z przeszukiwaniem
 
@@ -240,9 +262,9 @@ Weryfikacja na większej liczbie partii (95% przedziały Wilsona (1927) dla odse
 
 **Idealny wilk nie jest górną granicą przeciw omylnym owcom.** Owce, które z prawdopodobieństwem 0,05 robią losowy ruch, przegrywają z idealnym losowym wilkiem w 46,7% partii, a z niektórymi sieciami częściej, np. z B_none przy $d = 3$ w 51,1% (tabela w rozdziale 9). Idealny gracz w przegranej pozycji wybiera najdłuższą obronę, co jest optymalne przeciw bezbłędnemu przeciwnikowi, ale nie przeciw takiemu, który się myli.
 
-![Rysunek 11. Sieć z przeszukiwaniem: wygrane owiec z idealnym wilkiem i czas ruchu w zależności od głębokości.](figures/przeszukiwanie.png)
+![Rysunek 14. Sieć z przeszukiwaniem: wygrane owiec z idealnym wilkiem i czas ruchu w zależności od głębokości.](figures/przeszukiwanie.png)
 
-*Rysunek 11. Sieć z przeszukiwaniem: wygrane owiec z idealnym wilkiem i czas ruchu w zależności od głębokości.*
+*Rysunek 14. Sieć z przeszukiwaniem: wygrane owiec z idealnym wilkiem i czas ruchu w zależności od głębokości.*
 
 ## 8. Uczenie ze wzmocnieniem: self-play i TD(λ)
 
@@ -250,9 +272,9 @@ Weryfikacja na większej liczbie partii (95% przedziały Wilsona (1927) dla odse
 
 **Trening.** Partie toczą się po 256 naraz, wektorowo. Eksploracja ε-zachłanna (ε od 0,2 do 0,02 liniowo), losowa kolumna wilka i strona zaczynająca, $\gamma = 0{,}98$. Pary (stan, λ-zwrot) trafiają do bufora powtórek z 200 tys. ostatnich stanów, po każdej paczce partii 64 kroki Adama. Porównaliśmy $\lambda \in \{0;\ 0{,}7;\ 1\}$ z ucinaniem po ruchach eksploracyjnych oraz $\lambda = 0{,}7$ bez ucinania, każdy po 1 500 000 partii (ok. 20 min na jednym rdzeniu).
 
-![Rysunek 12. Krzywe uczenia TD(λ) przez self-play.](figures/rl_krzywe.png)
+![Rysunek 15. Krzywe uczenia TD(λ) przez self-play.](figures/rl_krzywe.png)
 
-*Rysunek 12. Krzywe uczenia TD(λ) przez self-play.*
+*Rysunek 15. Krzywe uczenia TD(λ) przez self-play.*
 
 Wszystkie przebiegi uczą się szybko: już po 100 do 200 tys. partii sieć bez przeszukiwania wygrywa owcami prawie wszystkie partie z idealnym wilkiem. Utrzymanie wygranej na losowych pozycjach testowych zatrzymuje się jednak na poziomie od 90 do 95%.
 
@@ -284,9 +306,9 @@ Sieć TD(0) z pierwszego przebiegu bez żadnego przeszukiwania nie przegrała ż
 
 Dla λ = 0 przegrane przy $d = 1$ wahają się od 0 do 451, a przy $d = 3$ od 0 do 591: wynik pierwszego przebiegu był szczęściem jednego ziarna. Dla λ = 0,7 jest od 0 do 51 przy $d = 1$ i od 0 do 0 przy $d = 3$. **λ = 0,7 jest więc wyraźnie stabilniejsze niż λ = 0**, a połączenie λ = 0,7 z przeszukiwaniem na 3 półruchy okazało się najbardziej odporne na los. Cel Monte Carlo ($\lambda = 1$) ma największą wariancję (każdy błąd sieci zmienia cel wszystkich wcześniejszych pozycji partii) i gra najgorzej, choć ma najlepsze miary pozycyjne i najwyższe pokrycie pozycji decyzyjnych. Wariant bez ucinania ma najgorsze miary owiec, ale jako wilk najlepiej wykorzystuje błędy omylnych owiec (wygrywa z owcami z ε = 0,05 w 54,2% partii), bo uczył się wartości gry przeciw przeciwnikowi, który czasem gra losowo.
 
-![Rysunek 13. Sieć RL (owce) przeciw idealnemu deterministycznemu wilkowi.](figures/rl_partia.png)
+![Rysunek 16. Sieć RL (owce) przeciw idealnemu deterministycznemu wilkowi.](figures/rl_partia.png)
 
-*Rysunek 13. Sieć RL (owce) przeciw idealnemu deterministycznemu wilkowi.*
+*Rysunek 16. Sieć RL (owce) przeciw idealnemu deterministycznemu wilkowi.*
 
 ## 9. Porównanie i wybór finalnego gracza
 
@@ -330,6 +352,12 @@ Raport (ziarno B):
 | najlepszy RL | RL λ = 0,7, d = 1 | 2/10 000 | od 0,005% do 0,073% | 8/8 | 47,3% / 71,0% / 97,9% |
 
 Finalnym graczem jest **RL λ = 0,7 z $d = 1$**: sieć nauczona wyłącznie przez self-play, bez przeszukiwania.
+
+**Po jakich rozwiązaniach porusza się finalna sieć.** Graf z rozdziału 5.1 pozwala sprawdzić strategię sieci w całości, a nie tylko na próbce partii. Gdy sieć gra za owce, a wilk wszystkimi legalnymi ruchami, ze startu domyślnego powstaje 2 994 pozycji, zanim sieć straci wygraną (bez ucinania 16 728). Ze strategią idealną ma 726 pozycji wspólnych. Z 1 780 ruchów sieci 1 020 to ruch idealny, 753 to inny ruch, który nadal wygrywa (zwykle wolniej), a **7 traci wygraną** (rysunek 17). Z ośmiu startów takich ruchów jest 8. Istnieje więc wilk, który ogrywa finalną sieć; w partiach z idealnym losowym wilkiem zdarza się to rzadko, bo musi on trafić właśnie w te kilka pozycji. Gdy sieć gra za wilka przeciw owcom grającym wszystkimi ruchami optymalnymi, graf ma 4 668 pozycji zamiast 26 290, a sieć wybiera najdłuższą obronę w 96,0% decyzji.
+
+![Rysunek 17. Strategia sieci RL za owce przeciw każdemu wilkowi na tle strategii idealnej (start domyślny).](figures/graf_strategia_sieci.png)
+
+*Rysunek 17. Strategia sieci RL za owce przeciw każdemu wilkowi na tle strategii idealnej (start domyślny).*
 
 ## 10. Wnioski, ograniczenia i możliwe rozszerzenia
 
