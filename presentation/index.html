@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wilk i owce: sieć neuronowa na żywo</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <header id="topbar">
+    <div class="title">Wilk i owce <span class="sub">sieć neuronowa na żywo</span></div>
+    <div id="matchup" class="matchup"></div>
+    <div class="controls">
+      <label class="speed">Animacja
+        <select id="speed" title="szybkość animacji (+ / -)">
+          <option value="0">natychmiast</option>
+          <option value="1">szybko</option>
+          <option value="2" selected>normalnie</option>
+          <option value="3">wolno</option>
+          <option value="4">bardzo wolno</option>
+        </select>
+      </label>
+      <button id="btn-pause" title="pauza (P)">⏸ Pauza</button>
+      <button id="btn-step" title="krok po kroku (K), następny etap: spacja">⏭ Krok</button>
+      <button id="btn-ideal" title="ocena idealna z solvera (I)">✔ Ocena idealna</button>
+      <button id="btn-arch" title="architektura sieci (A)">🧠 Architektura</button>
+      <button id="btn-reset" title="reset widoku (R)">⟲ Widok</button>
+      <button id="btn-full" title="pełny ekran (F)">⛶</button>
+      <button id="btn-new" title="nowa gra (N)">Nowa gra</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="board-panel">
+      <div id="board-wrap">
+        <div id="board"></div>
+      </div>
+      <div id="turn-info"></div>
+    </section>
+    <section id="viz-panel">
+      <div id="viz-wrap">
+        <canvas id="viz"></canvas>
+        <div id="labels"></div>
+      </div>
+      <aside id="bars">
+        <h3>Oceny ruchów <span class="hint">−V(pozycja po ruchu), im więcej, tym lepiej dla sieci</span>
+          <span id="search-info"></span></h3>
+        <div id="bars-list"></div>
+      </aside>
+      <div id="arch-panel" class="hidden"></div>
+    </section>
+  </main>
+
+  <footer id="caption">Wybierz stronę, żeby zacząć.</footer>
+
+  <div id="start" class="overlay">
+    <div class="card">
+      <h1>Wilk i owce</h1>
+      <p class="lead">Zagraj z siecią neuronową napisaną od zera w NumPy.</p>
+      <div class="settings">
+        <label>Wilk startuje z pola
+          <select id="opt-col">
+            <option value="1">b8</option>
+            <option value="3">d8</option>
+            <option value="5">f8</option>
+            <option value="7" selected>h8 (róg)</option>
+          </select>
+        </label>
+        <label>Zaczyna
+          <select id="opt-first">
+            <option value="wolf" selected>wilk</option>
+            <option value="sheep">owce</option>
+          </select>
+        </label>
+        <label>Przeciwnik
+          <select id="opt-opponent">
+            <option value="rl" selected>Sieć RL (self-play, bez przeszukiwania)</option>
+            <option value="sup">Sieć nadzorowana + przeszukiwanie (3 półruchy)</option>
+          </select>
+        </label>
+      </div>
+      <div class="big-buttons">
+        <button id="play-wolf" class="big">🐺 Gram wilkiem</button>
+        <button id="play-sheep" class="big">🐑 Gram owcami</button>
+      </div>
+      <p class="rules">Owce idą po skosie do przodu, wilk po skosie w każdą stronę. Wilk wygrywa, gdy dojdzie do dolnego wiersza. Owce wygrywają, gdy zamkną wilka.</p>
+      <div id="loading">Wczytywanie sieci…</div>
+    </div>
+  </div>
+
+  <div id="end" class="overlay hidden">
+    <div class="card">
+      <h1 id="end-title"></h1>
+      <p id="end-sub" class="lead"></p>
+      <div id="end-moments"></div>
+      <button id="again" class="big">Jeszcze raz</button>
+    </div>
+  </div>
+
+  <div id="selftest" class="overlay hidden"><div class="card"><h1>Test zgodności</h1><pre id="selftest-out">trwa…</pre></div></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
