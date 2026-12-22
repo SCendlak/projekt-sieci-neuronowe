@@ -44,7 +44,10 @@ uvx ruff check src tests scripts
 
 ## Prezentacja
 
-Aplikacja do pokazu na żywo (projektor, gra z publicznością) jest w `presentation/`: plansza, gra z finalnym graczem albo z siecią nadzorowaną z przeszukiwaniem, a obok animacja sieci w three.js (aktywacje płyną przez warstwy przy każdym ruchu AI), tryb architektury i ocena idealna z rozwiązania gry.
+Aplikacja do pokazu na żywo (projektor, gra z publicznością) jest w `presentation/`: plansza, gra z finalnym graczem albo z siecią nadzorowaną z przeszukiwaniem, a obok animacja sieci w three.js (aktywacje płyną przez warstwy przy każdym ruchu AI) i ocena idealna z rozwiązania gry. Dodatkowo:
+
+* **AI kontra AI**: na ekranie startowym osobny wybór gracza dla wilka i owiec (sieć RL, sieć nadzorowana z przeszukiwaniem, gracz idealny, gracz losowy); partia toczy się sama z animacją sieci. **Demo w pętli** (klawisz D albo adres `?demo`) gra kolejne partie z losowym polem startowym wilka i liczy wyniki, do puszczenia przed prezentacją.
+* **Przewodnik „Jak sieć podjęła decyzję”** (klawisz A): 11 kroków po ostatniej decyzji sieci z prawdziwymi liczbami (pozycja, legalne ruchy, kodowanie 65 wejść, warstwy, wyjście i negamax, oceny kandydatów, wybór, ocena idealna, skąd wagi, użyte narzędzia). Wszystko poza omawianym elementem jest przyciemnione. Nawigacja: spacja albo →, ←, Esc. Treść kroków do edycji w `presentation/js/tour_content.js`. Statyczny widok architektury: Shift+A.
 
 ```bash
 scripts/present.sh      # serwer http://localhost:8000/ i otwarcie przeglądarki, bez internetu
@@ -52,7 +55,7 @@ scripts/present.sh      # serwer http://localhost:8000/ i otwarcie przeglądarki
 
 * Ściąga dla prowadzących z kolejnością pokazu i skrótami klawiszowymi: `presentation/SCENARIUSZ.md`.
 * Sieć i reguły gry są przepisane do JavaScriptu; wagi i dane eksportuje `scripts/export_web.py`. Zgodność z Pythonem (legalne ruchy, koniec gry, wyjście sieci do 10⁻⁶, wybrany ruch, dane z rozwiązania) sprawdza `node presentation/selftest.mjs` (także w pytest) albo strona `?selftest`.
-* Sprawdzenie w przeglądarce bez okna, z rozegraniem partii kliknięciami, zrzutami ekranu (`presentation/screenshots/`) i pomiarem klatek na sekundę: `uv run --with playwright python scripts/present_check.py` (najpierw raz `uv run --with playwright playwright install chromium`).
+* Sprawdzenie w przeglądarce bez okna (partie kliknięciami, AI kontra AI, demo w pętli, przewodnik w przód i w tył dla obu sieci), ze zrzutami ekranu (`presentation/screenshots/`, w tym każdy krok przewodnika: `tour_rl_XX.png`) i pomiarem klatek na sekundę: `uv run --with playwright python scripts/present_check.py` (najpierw raz `uv run --with playwright playwright install chromium`).
 * Notebook `07_prezentacja` osadza stronę w ramce (serwer musi działać).
 
 ## Notebooki
