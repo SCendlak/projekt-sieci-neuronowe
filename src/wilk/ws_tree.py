@@ -40,7 +40,7 @@ def rl_move_index(sol: Solution, model, chunk: int = 200_000, idx: np.ndarray | 
     """
     out = np.full(ws.N_STATES, NO_MOVE, dtype=np.uint8)
     if idx is None:
-        idx = np.flatnonzero(sol.reachable_mask & ~sol.terminal_mask)
+        idx = np.flatnonzero(sol.possible & ~sol.terminal_mask)
     for s in range(0, len(idx), chunk):
         part = idx[s : s + chunk]
         ch, valid, _, _ = children(part)
@@ -71,7 +71,11 @@ def _allowed(sol: Solution, nt: np.ndarray, ch, valid, src, dst, side: int | Non
 def game_counts(
     sol: Solution, side: int | None = None, mode: str = "all", rl: np.ndarray | None = None, min_layer: int = 0
 ):
-    """Liczba partii ``N(s)`` i partii wygranych przez owce dla wszystkich osiągalnych stanów.
+    """Liczba partii ``N(s)`` i partii wygranych przez owce dla wszystkich legalnych stanów.
+
+    Liczymy dla wszystkich legalnych pozycji, nie tylko osiągalnych ze startów, żeby
+    drzewo ruchów działało także od pozycji ustawionych w edytorze. Dzieci pozycji
+    osiągalnej są osiągalne, więc liczby dla pozycji osiągalnych się nie zmieniają.
 
     Args:
         side: strona przycinana filtrem (``ws.WOLF``/``ws.SHEEP``) albo ``None`` (pełne drzewo).
@@ -81,7 +85,11 @@ def game_counts(
     Returns:
         ``(total, sheep)``: tablice ``float64`` po wszystkich indeksach stanów (0 poza grą).
     """
-    idx, _, offsets = g.ordered_points(sol)
+    idx = np.flatnonzero(sol.possible)
+    layer = g.layer_of(idx)
+    order = np.argsort(layer, kind="stable")
+    idx = idx[order]
+    offsets = np.searchsorted(layer[order], np.arange(g.N_LAYERS + 1))
     win = g.winner_of(sol, idx)
     total = np.zeros(ws.N_STATES)
     sheep = np.zeros(ws.N_STATES)

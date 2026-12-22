@@ -36,7 +36,7 @@ def sci(x: float) -> str:
 def main() -> None:
     t0 = time.perf_counter()
     sol = load_solution()
-    players = json.loads((DATA_DIR / "final_player.json").read_text())
+    players = json.loads((DATA_DIR / "final_player.json").read_text(encoding="utf-8"))
     info = players["najlepszy RL"]
     model = Sequential.from_file(DATA_DIR / info["file"])
     rl = wt.rl_move_index(sol, model)
@@ -73,9 +73,10 @@ def main() -> None:
         "filters_default": filters,
         "encoding": "uint16 log10 kod: 0 = zero, inaczej round(1000*log10(x)) + 1; bloki: wszystkie, owce, wybór RL",
     }
-    (OUT / "tree_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    (OUT / "tree_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     (DATA_DIR / "ws_tree.json").write_text(
-        json.dumps({**meta, "size_bytes": (OUT / "tree.bin").stat().st_size}, ensure_ascii=False, indent=1)
+        json.dumps({**meta, "size_bytes": (OUT / "tree.bin").stat().st_size}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
     )
     print(
         "partie z startów:",
