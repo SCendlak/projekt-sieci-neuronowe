@@ -3,7 +3,10 @@
 1. ``?selftest``: zgodność JS z Pythonem w przeglądarce.
 2. Partia za wilka (przeciw sieci RL) i za owce (przeciw sieci nadzorowanej z przeszukiwaniem),
    rozgrywane kliknięciami w pola planszy.
-3. Zrzuty ekranu do ``presentation/screenshots/`` i pomiar klatek na sekundę w trakcie animacji.
+3. AI kontra AI: pełna partia RL kontra RL z animacją i demo w pętli (co najmniej 2 partie).
+4. Przewodnik „Jak sieć podjęła decyzję” w przód i w tył dla sieci RL i nadzorowanej,
+   zrzut każdego kroku (``tour_rl_XX.png``, ``tour_sup_XX.png``) i przewodnik otwarty przed ruchem AI.
+5. Zrzuty ekranu do ``presentation/screenshots/`` i pomiar klatek na sekundę.
 
 Wynik: ``presentation/screenshots/check.json``. Wymaga Playwright::
 
@@ -73,10 +76,10 @@ def play(page, side: str, opponent: str, shots: dict, out: dict, rng: random.Ran
                 out["fps_animation"] = page.evaluate("window.__app.fps(1200)")
                 page.screenshot(path=str(SHOTS / shots.pop("animation")))
                 if "architecture" in shots:
-                    page.keyboard.press("a")
+                    page.keyboard.press("Shift+A")
                     page.wait_for_timeout(400)
                     page.screenshot(path=str(SHOTS / shots.pop("architecture")))
-                    page.keyboard.press("a")
+                    page.keyboard.press("Shift+A")
                 wait_phase(page, ("human", "end"))
                 page.evaluate("window.__app.setSpeed(0)")
             first_ai = False
@@ -93,6 +96,30 @@ def play(page, side: str, opponent: str, shots: dict, out: dict, rng: random.Ran
     out[f"{side}_result"] = page.inner_text("#end-title")
     out[f"{side}_summary"] = page.inner_text("#end-sub")
     page.screenshot(path=str(SHOTS / shots.pop("end")))
+
+
+def tour(page, prefix: str, out: dict, all_shots: bool) -> None:
+    """Przewodnik w przód (zrzut każdego kroku) i w tył, potem zamknięcie."""
+    page.keyboard.press("a")
+    page.wait_for_selector("#tour:not(.hidden)", state="attached")
+    n = page.evaluate("window.__app.tour.count()")
+    fps = []
+    for k in range(n):
+        page.wait_for_timeout(450)
+        assert page.evaluate("window.__app.tour.step()") == k
+        if all_shots or k in (0, 2, 5, 6, n - 2):
+            page.screenshot(path=str(SHOTS / f"tour_{prefix}_{k + 1:02d}.png"))
+        fps.append(page.evaluate("window.__app.fps(400)"))
+        if k < n - 1:
+            page.keyboard.press("Space" if k % 2 else "ArrowRight")
+    for _ in range(n - 1, 0, -1):
+        page.keyboard.press("ArrowLeft")
+        page.wait_for_timeout(120)
+    assert page.evaluate("window.__app.tour.step()") == 0
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    assert not page.evaluate("window.__app.tour.active()")
+    out[f"tour_{prefix}"] = {"steps": n, "fps_min": min(fps), "fps_mean": sum(fps) / len(fps)}
 
 
 def main() -> None:
@@ -148,6 +175,60 @@ def main() -> None:
         )
         out["sheep_seconds"] = time.time() - t0
         out["fps_animation_search"] = out.pop("fps_animation", None)
+
+        # przewodnik przed jakimkolwiek ruchem AI (z ekranu startowego)
+        page.goto(url + "?test")
+        page.wait_for_selector("#loading.hidden", state="attached")
+        page.keyboard.press("a")
+        page.wait_for_selector("#tour:not(.hidden)", state="attached")
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(SHOTS / "tour_start_01.png"))
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#start:not(.hidden)", state="attached")
+
+        # przewodnik dla sieci RL (owce, ruszają pierwsze) i dla sieci nadzorowanej (wilk)
+        for prefix, side, opp, all_shots in (("rl", "wolf", "rl", True), ("sup", "sheep", "sup", False)):
+            page.evaluate("window.__app.setSpeed(0)")
+            page.evaluate(
+                f"window.__app.start({0 if side == 'wolf' else 1}, {{opponent: '{opp}', first: "
+                f"'{'sheep' if side == 'wolf' else 'wolf'}', col: 5}})"
+            )
+            wait_phase(page, ("human",))
+            if side == "sheep":  # jeden ruch człowieka i odpowiedź sieci, żeby decyzja była ze środka gry
+                human_move(page, side, rng)
+                wait_phase(page, ("human", "end"))
+            tour(page, prefix, out, all_shots)
+
+        # AI kontra AI: pełna partia RL kontra RL z animacją ("szybko")
+        page.goto(url + "?test")
+        page.wait_for_selector("#loading.hidden", state="attached")
+        page.evaluate("window.__app.setSpeed(1)")
+        t0 = time.time()
+        page.click("#play-ai")
+        page.wait_for_timeout(2500)
+        out["fps_aivai"] = page.evaluate("window.__app.fps(1500)")
+        page.screenshot(path=str(SHOTS / "08_ai_kontra_ai.png"))
+        page.keyboard.press("a")  # przewodnik w trakcie autogry wstrzymuje partię
+        page.wait_for_timeout(500)
+        plies_before = page.evaluate("window.__app.app.plies")
+        page.wait_for_timeout(1500)
+        out["aivai_paused_by_tour"] = page.evaluate("window.__app.app.plies") == plies_before
+        page.screenshot(path=str(SHOTS / "09_przewodnik_w_autogrze.png"))
+        page.keyboard.press("Escape")
+        wait_phase(page, ("end",), timeout=600)
+        out["aivai_seconds"] = time.time() - t0
+        out["aivai_result"] = page.inner_text("#end-title") + " | " + page.inner_text("#end-sub")
+        page.screenshot(path=str(SHOTS / "10_ai_koniec.png"))
+
+        # demo w pętli: co najmniej 2 partie (natychmiast)
+        page.evaluate("window.__app.setSpeed(0)")
+        page.evaluate("window.__app.startAI({demo: true, wolf: 'rl', sheep: 'rl'})")
+        t0 = time.time()
+        while sum(page.evaluate("window.__app.stats()").values()) < 3 and time.time() - t0 < 120:
+            page.wait_for_timeout(200)
+        out["demo_stats"] = page.evaluate("window.__app.stats()")
+        page.screenshot(path=str(SHOTS / "11_demo.png"))
+        page.keyboard.press("d")
         out["page_errors"] = errors
         browser.close()
     srv.shutdown()

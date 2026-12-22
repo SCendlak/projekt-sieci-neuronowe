@@ -11,18 +11,36 @@
   "maxDiff": 3.2751579226442118e-15,
   "failures": [],
   "ok": true,
-  "seconds": 0.49
+  "seconds": 0.8015
  },
  "webgl_renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
  "wolf_plies": 34,
  "wolf_result": "Wygrała sieć",
  "wolf_summary": "Wygrywają owce: wilk nie ma ruchu. Partia trwała 34 półruchy.",
- "wolf_seconds": 9.932002067565918,
- "fps_animation_rl": 59.951025923391036,
+ "wolf_seconds": 10.90755820274353,
+ "fps_animation_rl": 60.04736130026357,
  "sheep_plies": 12,
  "sheep_result": "Wygrała sieć",
  "sheep_summary": "Wygrywa wilk: wilk doszedł do dolnego wiersza. Partia trwała 13 półruchów.",
- "sheep_seconds": 2.606049060821533,
- "fps_animation_search": 60.011833318036686,
+ "sheep_seconds": 2.9456918239593506,
+ "fps_animation_search": 60.02705444646975,
+ "tour_rl": {
+  "steps": 11,
+  "fps_min": 59.74025974025974,
+  "fps_mean": 59.970156248347045
+ },
+ "tour_sup": {
+  "steps": 11,
+  "fps_min": 59.786846886272784,
+  "fps_mean": 60.136788398024535
+ },
+ "fps_aivai": 60.01348617666891,
+ "aivai_paused_by_tour": true,
+ "aivai_seconds": 104.36894917488098,
+ "aivai_result": "Wygrały owce (sieć RL) | Wygrywają owce: wilk nie ma ruchu. Partia trwała 44 półruchy.",
+ "demo_stats": {
+  "0": 0,
+  "1": 3
+ },
  "page_errors": []
 }
