@@ -14,10 +14,10 @@ Owce mają przy idealnej grze wygraną z każdego startu; sprawdzamy, czy sieć 
 | sieć nadzorowana B_none | brak | 99,4% | 415 / 1000 |
 | sieć nadzorowana B_path (wagi pozycji decyzyjnych) | brak | 99,6% | 31 / 1000 |
 | sieć nadzorowana B_path_ft | 3 półruchy | 99,9% | 0 / 10 000 |
-| sieć RL, TD(0) | brak | 91,5% | 0 / 10 000 |
+| sieć RL, TD(0), ziarno 0 (w trzech ziarnach od 0 do 451 / 10 000) | brak | 91,5% | 0 / 10 000 |
 | **sieć RL, TD(λ = 0,7) (gracz finalny)** | brak | 93,0% | 2 / 10 000 |
 
-Gracz finalny został wybrany na partiach (wybór na 10 000 partii z jednym ziarnem losowania, wynik w tabeli z drugim ziarnem). Liczby pochodzą z plików `data/*.json`.
+Gracz finalny został wybrany na partiach (wybór na 10 000 partii z jednym ziarnem losowania, wynik w tabeli z drugim ziarnem). Wyniki RL bez przeszukiwania mocno zależą od ziarna treningu: λ = 0,7 jest stabilniejsze niż λ = 0, a z przeszukiwaniem na 3 półruchy nie przegrało żadnej partii w żadnym z trzech ziaren. Liczby pochodzą z plików `data/*.json`.
 
 ## Wymagania
 
@@ -42,6 +42,19 @@ uv run pytest           # ok. 3 s
 uvx ruff check src tests scripts
 ```
 
+## Prezentacja
+
+Aplikacja do pokazu na żywo (projektor, gra z publicznością) jest w `presentation/`: plansza, gra z finalnym graczem albo z siecią nadzorowaną z przeszukiwaniem, a obok animacja sieci w three.js (aktywacje płyną przez warstwy przy każdym ruchu AI), tryb architektury i ocena idealna z rozwiązania gry.
+
+```bash
+scripts/present.sh      # serwer http://localhost:8000/ i otwarcie przeglądarki, bez internetu
+```
+
+* Ściąga dla prowadzących z kolejnością pokazu i skrótami klawiszowymi: `presentation/SCENARIUSZ.md`.
+* Sieć i reguły gry są przepisane do JavaScriptu; wagi i dane eksportuje `scripts/export_web.py`. Zgodność z Pythonem (legalne ruchy, koniec gry, wyjście sieci do 10⁻⁶, wybrany ruch, dane z rozwiązania) sprawdza `node presentation/selftest.mjs` (także w pytest) albo strona `?selftest`.
+* Sprawdzenie w przeglądarce bez okna, z rozegraniem partii kliknięciami, zrzutami ekranu (`presentation/screenshots/`) i pomiarem klatek na sekundę: `uv run --with playwright python scripts/present_check.py` (najpierw raz `uv run --with playwright playwright install chromium`).
+* Notebook `07_prezentacja` osadza stronę w ramce (serwer musi działać).
+
 ## Notebooki
 
 | notebook | zawartość |
@@ -52,9 +65,10 @@ uvx ruff check src tests scripts
 | `03_wilk_i_owce_rozwiazanie` | reguły, reprezentacja bitowa, analiza wsteczna, statystyki, idealna partia |
 | `04_wilk_i_owce_nadzorowane` | uczenie nadzorowane: cele A i B, wagi, miary, mecze, uogólnianie, błędy |
 | `05_wilk_i_owce_przeszukiwanie` | dostrojenie wag, sieć z przeszukiwaniem na d półruchów, weryfikacja na 10 000 partii |
-| `06_wilk_i_owce_rl` | uczenie ze wzmocnieniem: self-play, TD(λ), krzywe uczenia, porównanie z nadzorowanym |
+| `06_wilk_i_owce_rl` | uczenie ze wzmocnieniem: self-play, TD(λ), krzywe uczenia, rozrzut między ziarnami, porównanie z nadzorowanym |
+| `07_prezentacja` | aplikacja prezentacyjna osadzona w ramce (wymaga `scripts/present.sh`) |
 
-Notebooki 03 do 06 tylko wczytują wyniki z `data/*.json` (są w repozytorium) i wagi, więc wykonują się w kilka sekund; długie obliczenia robią skrypty.
+Notebooki 03 do 06 tylko wczytują wyniki z `data/*.json` (są w repozytorium) i wagi, więc wykonują się w kilka sekund; długie obliczenia robią skrypty. Komentarze z wynikami w notebookach są generowane z tych plików (komórki z `display(Markdown(...))`), więc po przeliczeniu nie rozjadą się z tabelami.
 
 ## Struktura repozytorium
 
@@ -76,16 +90,17 @@ scripts/             skrypty eksperymentów, wyboru gracza, odtwarzania i sprawo
 notebooks/           notebooki 00 do 06
 data/                wyniki: *.json w repozytorium, wagi *.npz i rozwiązanie gry lokalnie
 docs/                szkic sprawozdania i rysunki
+presentation/        aplikacja prezentacyjna (HTML + JS + three.js), dane dla przeglądarki, scenariusz pokazu
 ```
 
 ## Odtwarzanie wyników
 
 ```bash
-scripts/reproduce.sh            # wszystko od zera, ok. 65 do 70 min na 4 rdzeniach
+scripts/reproduce.sh            # wszystko od zera, ok. 90 min na 4 rdzeniach
 scripts/reproduce.sh --quick    # mały budżet, ok. 2 min: sprawdza, czy wszystko się spina
 ```
 
-Skrypt wykonuje po kolei: rozwiązanie gry, uczenie nadzorowane (`scripts/train_supervised.py`), dostrojenie i przeszukiwanie (`search_experiments.py`, `verify_search.py`), cztery przebiegi TD(λ) równolegle (`train_td.py`), wybór finalnego gracza (`select_player.py`), wykonanie wszystkich notebooków i szkic sprawozdania (`basic_stats.py`, `make_report.py`). Wymaga basha (na Windowsie: Git Bash albo WSL).
+Skrypt wykonuje po kolei: rozwiązanie gry, uczenie nadzorowane (`scripts/train_supervised.py`), dostrojenie i przeszukiwanie (`search_experiments.py`, `verify_search.py`), przebiegi TD(λ) po cztery równolegle (`train_td.py`), wybór finalnego gracza i rozrzut między ziarnami (`select_player.py`, `seeds_td.py`), eksport do prezentacji z testem zgodności JS (`export_web.py`), wykonanie wszystkich notebooków i szkic sprawozdania (`basic_stats.py`, `make_report.py`). Wymaga basha (na Windowsie: Git Bash albo WSL).
 
 Tryb `--quick` zapisuje wyniki pod tymi samymi nazwami co tryb pełny, dlatego uruchamiaj go na czystej kopii repozytorium albo ze zmienną `WILK_DATA` wskazującą pusty katalog (`WILK_DATA=/tmp/wilk scripts/reproduce.sh --quick`). Skrypt odmówi pracy w trybie `--quick`, jeśli w `data/` są już wagi.
 
