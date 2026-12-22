@@ -1,0 +1,20 @@
+{
+ "zwycięzca": {
+  "name": "RL λ=0.7",
+  "kind": "RL",
+  "file": "td_lam0.7_model.npz",
+  "depth": 1
+ },
+ "najlepszy nadzorowany": {
+  "name": "B_path30",
+  "kind": "nadzorowany",
+  "file": "ws_value_B_path30.npz",
+  "depth": 3
+ },
+ "najlepszy RL": {
+  "name": "RL λ=0.7",
+  "kind": "RL",
+  "file": "td_lam0.7_model.npz",
+  "depth": 1
+ }
+}

@@ -1,0 +1,198 @@
+{
+ "protocol": "Wybór finalnego gracza na partiach (zadanie 7).\n\nProtokół, przyjęty po zadaniach 5, 5b i 6 (tam trzy razy miara pozycyjna na\nwalidacji wskazała gorszego gracza):\n\n1. **Wybór (ziarno A).** Każdy kandydat (model × głębokość przeszukiwania d)\n   gra owcami ``--games`` partii z idealnym losowym wilkiem. Kryterium: najmniej\n   przegranych owiec; przy remisie mniejsze d; potem więcej wygranych jako\n   wilk przeciw owcom z ε = 0,05 (1000 partii).\n2. **Raport (ziarno B).** Świeże partie z innym ziarnem: ``--games`` partii\n   owiec z idealnym losowym wilkiem (95% przedział Wilsona dla przegranych),\n   8 partii z deterministycznym idealnym wilkiem, wilk przeciw owcom\n   z ε ∈ {0,05; 0,1; 0,3}.",
+ "seed_a": 7001,
+ "seed_b": 8002,
+ "table_a": [
+  {
+   "name": "B_none",
+   "kind": "nadzorowany",
+   "file": "ws_value_B_none.npz",
+   "depth": 1,
+   "games": 10000,
+   "losses": 4047,
+   "wolf_vs_eps_0.05": 452,
+   "wolf_games": 1000,
+   "seconds": 6.27865745901363
+  },
+  {
+   "name": "B_none",
+   "kind": "nadzorowany",
+   "file": "ws_value_B_none.npz",
+   "depth": 3,
+   "games": 10000,
+   "losses": 10,
+   "wolf_vs_eps_0.05": 514,
+   "wolf_games": 1000,
+   "seconds": 6.589376625022851
+  },
+  {
+   "name": "B_path30",
+   "kind": "nadzorowany",
+   "file": "ws_value_B_path30.npz",
+   "depth": 1,
+   "games": 10000,
+   "losses": 92,
+   "wolf_vs_eps_0.05": 443,
+   "wolf_games": 1000,
+   "seconds": 6.057484124961775
+  },
+  {
+   "name": "B_path30",
+   "kind": "nadzorowany",
+   "file": "ws_value_B_path30.npz",
+   "depth": 3,
+   "games": 10000,
+   "losses": 0,
+   "wolf_vs_eps_0.05": 506,
+   "wolf_games": 1000,
+   "seconds": 6.529964916990139
+  },
+  {
+   "name": "B_path_ft",
+   "kind": "nadzorowany",
+   "file": "ws_value_B_path_ft.npz",
+   "depth": 1,
+   "games": 10000,
+   "losses": 963,
+   "wolf_vs_eps_0.05": 439,
+   "wolf_games": 1000,
+   "seconds": 6.384836916986387
+  },
+  {
+   "name": "B_path_ft",
+   "kind": "nadzorowany",
+   "file": "ws_value_B_path_ft.npz",
+   "depth": 3,
+   "games": 10000,
+   "losses": 0,
+   "wolf_vs_eps_0.05": 499,
+   "wolf_games": 1000,
+   "seconds": 6.7962280419887975
+  },
+  {
+   "name": "RL λ=0",
+   "kind": "RL",
+   "file": "td_lam0_model.npz",
+   "depth": 1,
+   "games": 10000,
+   "losses": 0,
+   "wolf_vs_eps_0.05": 447,
+   "wolf_games": 1000,
+   "seconds": 5.7736673330073245
+  },
+  {
+   "name": "RL λ=0",
+   "kind": "RL",
+   "file": "td_lam0_model.npz",
+   "depth": 3,
+   "games": 10000,
+   "losses": 0,
+   "wolf_vs_eps_0.05": 477,
+   "wolf_games": 1000,
+   "seconds": 6.724489041022025
+  },
+  {
+   "name": "RL λ=0.7",
+   "kind": "RL",
+   "file": "td_lam0.7_model.npz",
+   "depth": 1,
+   "games": 10000,
+   "losses": 0,
+   "wolf_vs_eps_0.05": 463,
+   "wolf_games": 1000,
+   "seconds": 5.58412945800228
+  },
+  {
+   "name": "RL λ=0.7",
+   "kind": "RL",
+   "file": "td_lam0.7_model.npz",
+   "depth": 3,
+   "games": 10000,
+   "losses": 0,
+   "wolf_vs_eps_0.05": 473,
+   "wolf_games": 1000,
+   "seconds": 6.2550146660069
+  },
+  {
+   "name": "RL λ=1",
+   "kind": "RL",
+   "file": "td_lam1_model.npz",
+   "depth": 1,
+   "games": 10000,
+   "losses": 749,
+   "wolf_vs_eps_0.05": 458,
+   "wolf_games": 1000,
+   "seconds": 6.057533957995474
+  },
+  {
+   "name": "RL λ=1",
+   "kind": "RL",
+   "file": "td_lam1_model.npz",
+   "depth": 3,
+   "games": 10000,
+   "losses": 24,
+   "wolf_vs_eps_0.05": 467,
+   "wolf_games": 1000,
+   "seconds": 6.698847334017046
+  }
+ ],
+ "table_b": [
+  {
+   "role": "zwycięzca",
+   "name": "RL λ=0.7",
+   "kind": "RL",
+   "file": "td_lam0.7_model.npz",
+   "depth": 1,
+   "games": 10000,
+   "losses": 2,
+   "ci95": [
+    5.4848926828014266e-05,
+    0.0007289958505534229
+   ],
+   "sheep_vs_det": 8,
+   "wolf_games": 1000,
+   "wolf_vs_eps_0.05": 473,
+   "wolf_vs_eps_0.1": 710,
+   "wolf_vs_eps_0.3": 979,
+   "seconds": 8.161204584001098
+  },
+  {
+   "role": "najlepszy nadzorowany",
+   "name": "B_path30",
+   "kind": "nadzorowany",
+   "file": "ws_value_B_path30.npz",
+   "depth": 3,
+   "games": 10000,
+   "losses": 1,
+   "ci95": [
+    1.7652673406203683e-05,
+    0.0005662689036505799
+   ],
+   "sheep_vs_det": 8,
+   "wolf_games": 1000,
+   "wolf_vs_eps_0.05": 525,
+   "wolf_vs_eps_0.1": 751,
+   "wolf_vs_eps_0.3": 993,
+   "seconds": 10.062928459024988
+  },
+  {
+   "role": "najlepszy RL",
+   "name": "RL λ=0.7",
+   "kind": "RL",
+   "file": "td_lam0.7_model.npz",
+   "depth": 1,
+   "games": 10000,
+   "losses": 2,
+   "ci95": [
+    5.4848926828014266e-05,
+    0.0007289958505534229
+   ],
+   "sheep_vs_det": 8,
+   "wolf_games": 1000,
+   "wolf_vs_eps_0.05": 473,
+   "wolf_vs_eps_0.1": 710,
+   "wolf_vs_eps_0.3": 979,
+   "seconds": 8.161204584001098
+  }
+ ]
+}

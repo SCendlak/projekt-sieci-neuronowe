@@ -7,8 +7,10 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# Wyniki analizy wstecznej i wagi
-data/
+# Wyniki: wagi .npz, rozwiązanie gry i logi poza gitem; małe pliki JSON z wynikami
+# (potrzebne notebookom) są w repozytorium
+data/*
+!data/*.json
 
 # System
 .DS_Store

@@ -1,0 +1,54 @@
+[
+ {
+  "model": "B_path_ft (finalny)",
+  "file": "ws_value.npz",
+  "depth": 3,
+  "games": 10000,
+  "losses": 0,
+  "loss_rate": 0.0,
+  "ci95": [
+   0.0,
+   0.00038399837673212995
+  ],
+  "seconds": 8.096797708974918
+ },
+ {
+  "model": "B_path30",
+  "file": "ws_value_B_path30.npz",
+  "depth": 3,
+  "games": 10000,
+  "losses": 1,
+  "loss_rate": 0.0001,
+  "ci95": [
+   1.7652673406203683e-05,
+   0.0005662689036505799
+  ],
+  "seconds": 8.20702450000681
+ },
+ {
+  "model": "B_none",
+  "file": "ws_value_B_none.npz",
+  "depth": 3,
+  "games": 10000,
+  "losses": 6,
+  "loss_rate": 0.0006,
+  "ci95": [
+   0.00027501347471946605,
+   0.0013085241039605855
+  ],
+  "seconds": 8.360791959014023
+ },
+ {
+  "model": "B_none",
+  "file": "ws_value_B_none.npz",
+  "depth": 6,
+  "games": 10000,
+  "losses": 2,
+  "loss_rate": 0.0002,
+  "ci95": [
+   5.4848926828014266e-05,
+   0.0007289958505534229
+  ],
+  "seconds": 13.460139083996182
+ }
+]
