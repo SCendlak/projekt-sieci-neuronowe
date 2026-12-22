@@ -19,6 +19,7 @@ import ipywidgets as w
 from . import wolfsheep as ws
 from .nn import Sequential
 from .wolfsheep_solve import Solution
+from .ws_search import SearchPlayer
 from .ws_value import IdealPlayer, NetPlayer, RandomPlayer
 
 DARK = "#b9a68c"
@@ -48,6 +49,7 @@ class WolfSheepGame:
         wolf_start: kolumna startowa wilka (1, 3, 5, 7).
         first: ``"wolf"`` albo ``"sheep"``.
         opponent: ``"idealny"``, ``"sieć"`` albo ``"losowy"``.
+        depth: głębokość przeszukiwania sieci w półruchach (1 = sama sieć).
         seed: ziarno dla przeciwnika losowego.
     """
 
@@ -59,9 +61,11 @@ class WolfSheepGame:
         wolf_start: int = ws.DEFAULT_WOLF_START,
         first: str = "wolf",
         opponent: str = "idealny",
+        depth: int = 1,
         seed: int | None = None,
     ) -> None:
         self.sol = sol
+        self.model = model
         self.net = NetPlayer(model) if model is not None else None
         self.seed = seed
         opponents = ["idealny", "sieć", "losowy"] if self.net else ["idealny", "losowy"]
@@ -73,6 +77,8 @@ class WolfSheepGame:
         self.first = w.ToggleButtons(options=[("Zaczyna wilk", "wolf"), ("Zaczynają owce", "sheep")], value=first)
         self.opponent = w.Dropdown(options=[(f"przeciwnik: {o}", o) for o in opponents], value=opponent,
                                    layout=w.Layout(width="170px"))
+        self.depth = w.Dropdown(options=[(f"przeszukiwanie: {d}", d) for d in (1, 2, 3, 4, 6)], value=depth,
+                                layout=w.Layout(width="160px"), disabled=model is None)
         self.show_eval = w.Checkbox(value=False, description="Pokaż ocenę", indent=False)
         self.new_button = w.Button(description="Nowa gra", button_style="primary")
         self.status = w.HTML()
@@ -98,13 +104,13 @@ class WolfSheepGame:
                            [w.HTML(f"<div style='width:44px;text-align:center'>{ch}</div>") for ch in "abcdefgh"]))
         board = w.VBox(rows, layout=w.Layout(grid_gap="0"))
 
-        for ctrl in (self.side, self.start_col, self.first, self.opponent):
+        for ctrl in (self.side, self.start_col, self.first, self.opponent, self.depth):
             ctrl.observe(lambda _c: self.new_game(), names="value")
         self.show_eval.observe(lambda _c: self._refresh(), names="value")
         self.new_button.on_click(lambda _b: self.new_game())
 
         settings = w.VBox([w.HBox([self.side, self.first]),
-                           w.HBox([self.start_col, self.opponent, self.show_eval, self.new_button])])
+                           w.HBox([self.start_col, self.opponent, self.depth, self.show_eval, self.new_button])])
         self.widget = w.VBox([settings, w.HBox([board, w.VBox([self.status, self.eval_box],
                                                                layout=w.Layout(margin="0 0 0 16px", width="380px"))])])
         self.new_game()
@@ -118,7 +124,7 @@ class WolfSheepGame:
     def _ai(self):
         o = self.opponent.value
         if o == "sieć":
-            return self.net
+            return self._search
         if o == "losowy":
             return self._random
         return self._ideal
@@ -131,6 +137,7 @@ class WolfSheepGame:
         self.ply = 0
         self._random = RandomPlayer(self.seed)
         self._ideal = IdealPlayer(self.sol, rng=self.seed)
+        self._search = SearchPlayer(self.model, self.depth.value) if self.model is not None else None
         self._ai_moves()
         self._refresh()
 
@@ -213,13 +220,13 @@ class WolfSheepGame:
             if self.net:
                 head += f", ocena sieci {self.net.value(self.state):+.2f}"
             rows = []
-            net_scores = self.net.move_scores(self.state) if self.net else {}
+            net_scores = self._search.move_scores(self.state) if self._search else {}
             for m, val, plies in sorted(self.sol.move_table(self.state), key=lambda t: (-t[1], t[2] if t[1] == 1 else -t[2])):
                 true = f"{'wygrywa' if val == 1 else 'przegrywa'} w {plies}"
                 net = f"{net_scores[m]:+.2f}" if m in net_scores else "–"
                 style = " style='color:#b03a2e'" if val == -1 and v == 1 else ""
                 rows.append(f"<tr{style}><td>{move_name(m)}</td><td>{net}</td><td>{true}</td></tr>")
-            parts.append(f"<p>{head}</p><table><tr><th>ruch</th><th>sieć</th><th>solver</th></tr>{''.join(rows)}</table>"
+            parts.append(f"<p>{head}</p><table><tr><th>ruch</th><th>sieć (d={self.depth.value})</th><th>solver</th></tr>{''.join(rows)}</table>"
                          "<p style='font-size:90%'>Na czerwono ruchy, które oddają wygraną.</p>")
         if ws.is_terminal(self.state):
             if self.mistakes:

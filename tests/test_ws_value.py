@@ -170,3 +170,14 @@ def test_decision_mask_covers_correct_sheep_play(sol):
     assert not mask[ws.state_index(ws.initial_state(7, "wolf"))]  # wilk na ruchu, nie decyzja owiec
     w = wv.path_weights(sol, wv.dataset_indices(sol)[:5000], mask=mask)
     assert w.mean() == pytest.approx(1.0)
+
+
+def test_widget_depth_setting(sol):
+    from wilk.ws_widget import WolfSheepGame
+
+    game = WolfSheepGame(sol, wv.build_model(seed=0), human=ws.WOLF, first="sheep", opponent="sieć", depth=3)
+    assert game._search.depth == 3 and game.ply == 1
+    game.depth.value = 2  # zmiana głębokości zaczyna nową grę
+    assert game._search.depth == 2 and game.ply == 1
+    game.show_eval.value = True
+    assert "d=2" in game.eval_box.value
