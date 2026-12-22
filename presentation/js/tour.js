@@ -96,7 +96,14 @@ export class Tour {
   targetRects(step) {
     return step.targets.map((t) => document.getElementById(TARGETS[t]))
       .filter(Boolean).map((el) => el.getBoundingClientRect())
-      .map((r) => ({ x: r.left - PAD, y: r.top - PAD, w: r.width + 2 * PAD, h: r.height + 2 * PAD }));
+      .map((r) => {
+        // ramka z marginesem, przycięta do okna (z odstępem, żeby obrys nie wychodził za krawędź)
+        const x1 = Math.max(3, r.left - PAD);
+        const y1 = Math.max(3, r.top - PAD);
+        const x2 = Math.min(window.innerWidth - 3, r.right + PAD);
+        const y2 = Math.min(window.innerHeight - 3, r.bottom + PAD);
+        return { x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1) };
+      });
   }
 
   layout() {
