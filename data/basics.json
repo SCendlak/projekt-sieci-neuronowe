@@ -1,0 +1,199 @@
+{
+ "nn": {
+  "gc_bce": 1.3147345996554253e-08,
+  "gc_mse": 2.8156055040359193e-08,
+  "gc_broken_first_layer": 1.0,
+  "gc_broken_last_layer": 4.1767439982473084e-10,
+  "xor_adam_first_epoch": 9,
+  "xor_adam_ms_500": 29.600290989037603,
+  "xor_adam_loss": 0.00012115252174943892,
+  "xor_sgd_first_epoch": 13,
+  "xor_sgd_ms_500": 20.174624980427325,
+  "xor_sgd_loss": 0.0004805183843884427
+ },
+ "ttt": {
+  "solve_ms": 14.323209004942328,
+  "states": 5478,
+  "terminal": 958,
+  "nonterminal": 4520,
+  "empty_value": 0,
+  "split_seconds": 2.3764217090210877,
+  "train_mse": 0.008281703502195611,
+  "val_mse": 0.1602778561364318,
+  "train_acc": 0.9980641592920354,
+  "val_acc": 0.8219026548672567,
+  "split_optimal": 0.9962389380530974,
+  "final_seconds": 2.8801087079918943,
+  "final_mse": 0.009301898034134093,
+  "final_acc": 0.9971238938053097,
+  "params": 3905,
+  "optimal": 1.0,
+  "random_optimal": 0.5796502317741257,
+  "matches": [
+   {
+    "przeciwnik": "losowy",
+    "gra jako": "X",
+    "partie": 1000,
+    "wygrane": 995,
+    "remisy": 5,
+    "przegrane": 0
+   },
+   {
+    "przeciwnik": "losowy",
+    "gra jako": "O",
+    "partie": 1000,
+    "wygrane": 850,
+    "remisy": 150,
+    "przegrane": 0
+   },
+   {
+    "przeciwnik": "minimax",
+    "gra jako": "X",
+    "partie": 1000,
+    "wygrane": 0,
+    "remisy": 1000,
+    "przegrane": 0
+   },
+   {
+    "przeciwnik": "minimax",
+    "gra jako": "O",
+    "partie": 1000,
+    "wygrane": 0,
+    "remisy": 1000,
+    "przegrane": 0
+   }
+  ],
+  "matches_random": [
+   {
+    "przeciwnik": "losowy",
+    "gra jako": "X",
+    "partie": 1000,
+    "wygrane": 591,
+    "remisy": 124,
+    "przegrane": 285
+   },
+   {
+    "przeciwnik": "losowy",
+    "gra jako": "O",
+    "partie": 1000,
+    "wygrane": 270,
+    "remisy": 148,
+    "przegrane": 582
+   },
+   {
+    "przeciwnik": "minimax",
+    "gra jako": "X",
+    "partie": 1000,
+    "wygrane": 0,
+    "remisy": 219,
+    "przegrane": 781
+   },
+   {
+    "przeciwnik": "minimax",
+    "gra jako": "O",
+    "partie": 1000,
+    "wygrane": 0,
+    "remisy": 26,
+    "przegrane": 974
+   }
+  ],
+  "vs_minimax_all": {
+   "jako X, własny 1. ruch": {
+    "wygrane": 0,
+    "remisy": 2,
+    "przegrane": 0
+   },
+   "jako X, wymuszone otwarcie": {
+    "wygrane": 0,
+    "remisy": 116,
+    "przegrane": 0
+   },
+   "jako O": {
+    "wygrane": 0,
+    "remisy": 129,
+    "przegrane": 0
+   }
+  }
+ },
+ "ws": {
+  "solve_seconds": 0.34312370797852054,
+  "n_index": 2301440,
+  "legal": 2013760,
+  "reachable": 1788326,
+  "legal_terminal": 259837,
+  "reachable_terminal": 123152,
+  "reachable_nonterminal": 1665174,
+  "wolf_share_reachable": 0.9337408583127048,
+  "wolf_share_legal": 0.9283417801123538,
+  "end_wolf_home": 115306,
+  "end_wolf_blocked": 7472,
+  "end_sheep_stuck": 374,
+  "max_depth": 44,
+  "starts": [
+   {
+    "col": 1,
+    "first": "wolf",
+    "winner": "owce",
+    "depth": 44
+   },
+   {
+    "col": 3,
+    "first": "wolf",
+    "winner": "owce",
+    "depth": 44
+   },
+   {
+    "col": 5,
+    "first": "wolf",
+    "winner": "owce",
+    "depth": 44
+   },
+   {
+    "col": 7,
+    "first": "wolf",
+    "winner": "owce",
+    "depth": 44
+   },
+   {
+    "col": 1,
+    "first": "sheep",
+    "winner": "owce",
+    "depth": 43
+   },
+   {
+    "col": 3,
+    "first": "sheep",
+    "winner": "owce",
+    "depth": 43
+   },
+   {
+    "col": 5,
+    "first": "sheep",
+    "winner": "owce",
+    "depth": 43
+   },
+   {
+    "col": 7,
+    "first": "sheep",
+    "winner": "owce",
+    "depth": 43
+   }
+  ]
+ },
+ "errors": {
+  "B_none": {
+   "games": 1000,
+   "lost": 400,
+   "positions": 3,
+   "top_games": 395,
+   "top_depth": 3
+  },
+  "B_path": {
+   "games": 1000,
+   "lost": 16,
+   "positions": 6,
+   "top_games": 5,
+   "top_depth": 31
+  }
+ }
+}
