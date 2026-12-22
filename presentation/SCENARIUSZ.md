@@ -1,13 +1,15 @@
 # Scenariusz pokazu: Wilk i owce, sieć neuronowa na żywo
 
-Ściąga dla prowadzących. Pokaz trwa od 10 do 15 minut: zanim zaczniemy, na ekranie gra demo AI kontra AI; potem osoba z publiczności gra z siecią, a my przechodzimy przewodnikiem po jednej decyzji sieci. Miejsca na imiona osób z grupy: [OSOBA].
+Ściąga dla prowadzących. Pokaz trwa od 10 do 15 minut: zanim zaczniemy, na ekranie gra demo AI kontra AI; potem osoba z publiczności gra z siecią, przechodzimy przewodnikiem po jednej decyzji sieci, a na koniec idziemy drzewem ruchów po partii gościa. Miejsca na imiona osób z grupy: [OSOBA].
+
+**Menu.** U góry są cztery zakładki: **Gra**, **Jak sieć decyduje**, **Drzewo ruchów**, **Graf gry** (aktywna jest niebieska). Z prawej: **Nowa gra** i **⚙** (szybkość animacji, ocena idealna, demo w pętli, architektura sieci, reset widoku, pełny ekran, lista skrótów). Pauza ⏸ i krok ⏭ pojawiają się w rogu sceny sieci, gdy AI animuje ruch. Klawisz **?** pokazuje wszystkie skróty.
 
 ## Przygotowanie (przed salą)
 
 1. W katalogu projektu uruchom `scripts/present.sh`. Otworzy się domyślna przeglądarka z adresem `http://localhost:8000/`. Internet nie jest potrzebny.
 2. Raz przed pokazem otwórz `http://localhost:8000/?selftest`. Powinno być **OK** (zgodność przeglądarki z Pythonem na prawie 2000 pozycjach).
 3. Ustaw projektor na 1920×1080 i naciśnij **F** (pełny ekran).
-4. Włącz **demo w pętli**: klawisz **D** (albo adres `http://localhost:8000/?demo`). Sieć RL gra sama ze sobą, po każdej partii krótka pauza z wynikiem i nowa partia z losowym polem startowym wilka. W nagłówku widać licznik wyników.
+4. Włącz **demo w pętli**: klawisz **D** albo ⚙ → „Demo w pętli” (albo adres `http://localhost:8000/?demo`). Sieć RL gra sama ze sobą, po każdej partii krótka pauza z wynikiem i nowa partia z losowym polem startowym wilka. W nagłówku widać licznik wyników.
 5. Jeśli strona się zawiesi: odśwież (Cmd+R); gra wraca do ekranu startowego.
 
 ## Kolejność pokazu
@@ -33,26 +35,38 @@
 
    Po **Esc** gra toczy się dalej od miejsca, w którym stanęła.
 5. **Koniec partii gościa.** Ekran z wynikiem, liczbą półruchów i listą „momentów decydujących”, czyli ruchów, którymi gość oddał wygraną (gdy grał owcami).
-6. **Graf gry** (klawisz **G**, [OSOBA], 2 do 3 min). Najważniejsze zdanie: **sieć nie zna tego grafu, uczyła się tylko z partii.** Kolejność:
+6. **Drzewo ruchów** (klawisz **T**, [OSOBA], 2 do 3 min). Drzewo zaczyna się od startu partii gościa, fokus stoi na ostatniej pozycji, a zielone okruszki u góry to jego partia. Najważniejsze zdanie: **sieć nie zna tego drzewa, uczyła się tylko z partii.** Kolejność:
+   * **Home** (korzeń), potem **→**: pierwszy ruch owiec ma 7 możliwości. Przy każdym ruchu: wynik z solvera, ocena sieci −V, ★ ruch idealny, 🤖 wybór sieci, czerwona ramka, gdy ruch traci wygraną. Grubość krawędzi to liczba możliwych dalszych partii.
+   * Liczba na start: ze startu domyślnego jest **5,5·10³² możliwych partii** (ze wszystkich 8 startów 5,9·10³³), a owce wygrywają tylko 0,0064% z nich. Do porównania: pozycji jest tylko 1,79 mln. Gra jest łatwa do policzenia, ale nie do przejrzenia partia po partii.
+   * Filtr **Strategia idealna** (strona: owce): zostaje 5,5·10¹⁷ partii i owce wygrywają **100%** z nich. Filtr **Strategia sieci RL** (owce): 3,7·10⁹ partii, owce wygrywają 8,9%: wilk, który zna słabe miejsca sieci, wygrywa wiele dalszych partii.
+   * **Gdzie sieć się myli?** skacze do najbliższej pozycji, w której sieć traci wygraną (19 półruchów od startu); widać, że ocena sieci dla ruchu przegrywającego i wygrywającego jest prawie taka sama.
+   * **Zagraj od tej pozycji**: gość może spróbować ograć sieć właśnie stąd (wilkiem).
+
+   **T** albo **Esc** wraca do gry bez utraty partii; **←** i **↑ ↓** chodzą po drzewie.
+7. **Graf gry** (klawisz **G**, [OSOBA], opcjonalnie, 2 do 3 min; trudniejszy w odbiorze niż drzewo). Najważniejsze zdanie: **sieć nie zna tego grafu, uczyła się tylko z partii.** Kolejność:
    * **1, przegląd.** Oś x to suma wierszy owiec P: owce idą tylko do przodu, więc gra płynie w prawo i kończy się najpóźniej po 57 półruchach. Gra jest skończona. Przycisk „Jak liczył solver” (albo **S**) wypełnia warstwy od P = 28 w dół, czyli od końca gry do startu, tak jak liczyła analiza wsteczna. Biała linia to najdłuższa idealna partia, 44 półruchy.
    * **4, policzalność.** Lejek od 76 mln ustawień przez 1,79 mln pozycji osiągalnych do tych, które sieć RL widziała w treningu (37%), i do pozycji z partii rozegranych dziś na sali (zielone paski, rosną na żywo).
    * **2, wszystkie pozycje.** 1,79 mln punktów. Włącz „partie w aplikacji”: partia gościa to cienka zielona linia w ogromnym grafie. Kliknij pozycję: typ (pewna, decyzyjna, krytyczna, przegrana), biała krawędź to ruch idealny, różowa przerywana to ruch sieci. Nakładka „krytyczne”: pozycje, w których tylko jeden ruch wygrywa; sieć trafia go w 92%.
    * **3, strategie.** Owcom do wygranej wystarcza 1523 pozycje. Zaznacz „strategia sieci RL”: niebieskie ruchy sieci są idealne, żółte inne, ale też wygrywające, a 7 czerwonych traci wygraną. Istnieje więc wilk, który ogra sieć, tylko musi trafić w te kilka pozycji.
 
    **G** albo **Esc** wraca do gry bez utraty partii.
-7. **AI kontra AI** ([OSOBA], jeśli jest czas). Na ekranie startowym wybierz wilka i owce (na przykład sieć nadzorowana z przeszukiwaniem jako wilk przeciw sieci RL jako owce) i kliknij **AI kontra AI**. Przy szybkości „natychmiast” cała partia trwa kilka sekund. Gracz idealny i losowy grają bez animacji sieci, z krótkim opisem w pasku na dole. Przewodnik (**A**) działa też tutaj i zatrzymuje autogrę.
-8. **Pytania.** Na koniec można znów włączyć demo (**D**).
+8. **AI kontra AI** ([OSOBA], jeśli jest czas). Na ekranie startowym rozwiń **Więcej opcji**, wybierz wilka i owce (na przykład sieć nadzorowana z przeszukiwaniem jako wilk przeciw sieci RL jako owce) i kliknij **AI kontra AI**. Przy szybkości „natychmiast” cała partia trwa kilka sekund. Gracz idealny i losowy grają bez animacji sieci, z krótkim opisem w pasku na dole. Przewodnik (**A**) działa też tutaj i zatrzymuje autogrę.
+9. **Pytania.** Na koniec można znów włączyć demo (**D**).
 
 ## Skróty klawiszowe
 
 | klawisz | działanie |
 |---|---|
+| ? | wszystkie skróty (nakładka) |
 | F | pełny ekran |
 | D | demo AI kontra AI w pętli (wł./wył.) |
 | A | przewodnik „Jak sieć podjęła decyzję” (wł./wył.) |
 | spacja albo → | w przewodniku: następny krok |
 | ← | w przewodniku: poprzedni krok |
 | Esc | wyjście z przewodnika |
+| T | widok „Drzewo ruchów” (wł./wył.; Esc też zamyka) |
+| → / Enter, ← | w drzewie: wejście w zaznaczony ruch, powrót do rodzica |
+| ↑ / ↓, Home | w drzewie: wybór ruchu, korzeń |
 | G | widok „Graf gry” (wł./wył.; Esc też zamyka) |
 | 1, 2, 3, 4 | w grafie: przegląd, wszystkie pozycje, strategie, policzalność |
 | S | w grafie: animacja kolejności solvera (poziomy 1 i 2) |

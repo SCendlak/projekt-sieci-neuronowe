@@ -10,7 +10,7 @@
 # Szacowany czas pełnego trybu na MacBooku z Apple M (4 rdzenie wydajnościowe):
 #   solver 1 s, nadzorowane ok. 16 min, przeszukiwanie ok. 7 min, weryfikacja ok. 1 min,
 #   TD(λ) ok. 45 min (2 razy po 4 przebiegi równolegle, po 10-20 min), zestawienie TD ok. 12 min,
-#   wybór gracza i ziarna ok. 5 min, graf gry ok. 10 s, notebooki ok. 1 min, sprawozdanie ok. 30 s.
+#   wybór gracza i ziarna ok. 5 min, graf gry i drzewo ruchów ok. 20 s, notebooki ok. 1 min, sprawozdanie ok. 30 s.
 #   Razem ok. 90 min.
 #
 # Wyniki trafiają do data/ (albo do katalogu z WILK_DATA). Tryb --quick nadpisuje
@@ -98,9 +98,10 @@ step "6/9 wybór finalnego gracza i rozrzut między ziarnami"
 uv run python -u scripts/select_player.py $Q
 uv run python -u scripts/seeds_td.py $SEEDS_ARGS
 
-step "7/9 eksport do aplikacji prezentacyjnej (z grafem gry) i test zgodności JS z Pythonem"
+step "7/9 eksport do aplikacji prezentacyjnej (graf gry, drzewo ruchów) i test zgodności JS z Pythonem"
 uv run python -u scripts/export_web.py
 uv run python -u scripts/export_graph.py
+uv run python -u scripts/export_tree.py
 if command -v node > /dev/null; then
     node presentation/selftest.mjs
 else
