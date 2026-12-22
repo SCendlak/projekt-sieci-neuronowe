@@ -143,6 +143,52 @@ def targets(sol: Solution, idx: np.ndarray, kind: str) -> np.ndarray:
     return t[:, None]
 
 
+def decision_mask(sol: Solution) -> np.ndarray:
+    """Pozycje decyzyjne dla owiec: maska bitowa po wszystkich indeksach stanów.
+
+    Przechodzimy grę od 8 startów, przy czym owce w pozycjach wygranych
+    wykonują tylko ruchy zachowujące wygraną, a wilk wszystkie ruchy. To są
+    pozycje, które owce spotykają, grając poprawnie przeciw dowolnemu wilkowi.
+    Za decyzyjne uznajemy wygrane pozycje owiec na ruchu z tej ścieżki **oraz
+    wszystkie ich dzieci**, bo to między dziećmi sieć wybiera ruch
+    (:math:`\\arg\\max -\\hat{V}(\\text{dziecko})`), więc to ich oceny muszą być
+    dobrze uporządkowane.
+    """
+    frontier = np.array([ws.state_index(s) for s in all_starts()], dtype=np.int64)
+    seen = np.zeros(ws.N_STATES, dtype=bool)
+    seen[frontier] = True
+    decision = np.zeros(ws.N_STATES, dtype=bool)
+    while len(frontier):
+        child, valid, _, _ = children(frontier)
+        sheep_win = (frontier % 2 == ws.SHEEP) & (sol.value[frontier] == 1)
+        decision[frontier[sheep_win]] = True
+        decision[child[valid & sheep_win[:, None]]] = True
+        follow = valid & (~sheep_win[:, None] | (sol.value[child] == -1))
+        nxt = np.unique(child[follow])
+        nxt = nxt[~seen[nxt]]
+        seen[nxt] = True
+        frontier = nxt
+    return decision
+
+
+def path_weights(sol: Solution, idx: np.ndarray, factor: float = 10.0, mask: np.ndarray | None = None) -> np.ndarray:
+    """Wagi ``factor`` dla pozycji decyzyjnych (``decision_mask``), 1 dla pozostałych; średnia 1."""
+    mask = decision_mask(sol) if mask is None else mask
+    w = np.where(mask[idx], factor, 1.0)
+    return w / w.mean()
+
+
+def sample_weights(sol: Solution, idx: np.ndarray, mode: str, factor: float = 10.0) -> np.ndarray | None:
+    """Wagi według trybu: ``"none"`` (brak), ``"bal"`` (klasy), ``"path"`` (pozycje decyzyjne)."""
+    if mode == "none":
+        return None
+    if mode == "bal":
+        return balanced_weights(sol, idx)
+    if mode == "path":
+        return path_weights(sol, idx, factor)
+    raise ValueError(f"Nieznany tryb wag {mode!r}")
+
+
 def balanced_weights(sol: Solution, idx: np.ndarray) -> np.ndarray:
     """Wagi wyrównujące klasy „wygrywa wilk” i „wygrywają owce”.
 
@@ -255,7 +301,7 @@ def chosen_children(model: Sequential, idx: np.ndarray) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 
-def position_metrics(model: Sequential, sol: Solution, idx: np.ndarray) -> dict:
+def position_metrics(model: Sequential, sol: Solution, idx: np.ndarray, decision: np.ndarray | None = None) -> dict:
     """Miary dla zbioru pozycji (np. test).
 
     * ``sign_acc_*`` – zgodność znaku :math:`\\hat{V}(s)` z :math:`v(s)`:
@@ -267,6 +313,8 @@ def position_metrics(model: Sequential, sol: Solution, idx: np.ndarray) -> dict:
     * ``extra_depth_win`` – o ile półruchów dłużej niż idealnie wygrywa sieć
       (średnio, w pozycjach z zachowaną wygraną);
       ``lost_depth_lose`` – o ile krócej niż idealnie się broni (w pozycjach przegranych);
+    * ``keep_win_sheep_decision`` – jak ``keep_win_sheep``, ale tylko w pozycjach
+      decyzyjnych (gdy podano maskę ``decision``, patrz ``decision_mask``);
     * ``n_*`` – liczebności.
     """
     idx = np.asarray(idx, dtype=np.int64)
@@ -295,6 +343,10 @@ def position_metrics(model: Sequential, sol: Solution, idx: np.ndarray) -> dict:
         m = winning & (turn == side)
         out[f"keep_win_{name}"] = float(kept[m].mean())
         out[f"n_win_{name}"] = int(m.sum())
+    if decision is not None:
+        m = winning & (turn == ws.SHEEP) & decision[idx]
+        out["keep_win_sheep_decision"] = float(kept[m].mean())
+        out["n_win_sheep_decision"] = int(m.sum())
     out["extra_depth_win"] = float((child_d - d)[kept].mean())
     lose = ~winning
     out["lost_depth_lose"] = float((d - child_d)[lose].mean())
@@ -302,7 +354,7 @@ def position_metrics(model: Sequential, sol: Solution, idx: np.ndarray) -> dict:
     return out
 
 
-def random_position_metrics(sol: Solution, idx: np.ndarray) -> dict:
+def random_position_metrics(sol: Solution, idx: np.ndarray, decision: np.ndarray | None = None) -> dict:
     """Wartości oczekiwane tych samych miar dla gracza losowego (dokładnie, bez losowania).
 
     Utrzymanie wygranej: średnia z (liczba ruchów wygrywających / liczba ruchów).
@@ -320,6 +372,9 @@ def random_position_metrics(sol: Solution, idx: np.ndarray) -> dict:
         m = (v == 1) & (turn == side)
         out[f"keep_win_{name}"] = float(frac[m].mean())
         out[f"n_win_{name}"] = int(m.sum())
+    if decision is not None:
+        m = (v == 1) & (turn == ws.SHEEP) & decision[idx]
+        out["keep_win_sheep_decision"] = float(frac[m].mean())
     return out
 
 

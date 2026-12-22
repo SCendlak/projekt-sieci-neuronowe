@@ -155,3 +155,18 @@ def test_widget_settings_restart_game(sol):
         moves = ws.legal_moves(game.state)
         _click_move(game, moves[rng.integers(len(moves))])
     assert game.result() in {"Wygrałeś!", "Przegrałeś."}
+
+
+def test_decision_mask_covers_correct_sheep_play(sol):
+    mask = wv.decision_mask(sol)
+    # Partia: owce idealne, wilk losowy. Każda pozycja owiec na ruchu jest decyzyjna,
+    # a razem z nią wszystkie jej dzieci.
+    for seed in range(3):
+        _, game = wv.play(wv.RandomPlayer(seed), wv.IdealPlayer(sol, rng=seed), ws.initial_state(5, "sheep"))
+        for s in game:
+            if s.turn == ws.SHEEP and not ws.is_terminal(s):
+                assert mask[ws.state_index(s)]
+                assert all(mask[ws.state_index(ws.apply(s, m))] for m in ws.legal_moves(s))
+    assert not mask[ws.state_index(ws.initial_state(7, "wolf"))]  # wilk na ruchu, nie decyzja owiec
+    w = wv.path_weights(sol, wv.dataset_indices(sol)[:5000], mask=mask)
+    assert w.mean() == pytest.approx(1.0)
