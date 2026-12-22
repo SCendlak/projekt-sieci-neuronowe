@@ -48,7 +48,7 @@
      "lost_depth_lose": 0.21875118570326432,
      "n": 166518
     },
-    "path": "projekt-wilk-i-owce/data/ws_value_B_path.npz",
+    "path": "ws_value_B_path.npz",
     "matches": {
      "sheep_vs_det": 8,
      "sheep_vs_ideal": 969,
@@ -66,7 +66,7 @@
     "best_step": 140000,
     "factor": 30.0,
     "lr": 0.001,
-    "path": "projekt-wilk-i-owce/data/ws_value_B_path30.npz",
+    "path": "ws_value_B_path30.npz",
     "val": {
      "sign_acc": 0.9905174847012618,
      "sign_acc_wolf_to_move": 0.9954028231227194,
@@ -118,7 +118,7 @@
     "best_step": 30000,
     "factor": 10.0,
     "lr": 0.0001,
-    "path": "projekt-wilk-i-owce/data/ws_value_B_path_ft.npz",
+    "path": "ws_value_B_path_ft.npz",
     "val": {
      "sign_acc": 0.9949014214764859,
      "sign_acc_wolf_to_move": 0.9968191857115422,

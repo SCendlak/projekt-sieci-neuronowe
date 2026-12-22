@@ -103,7 +103,7 @@ def stage_tune(sol, split, res, cfg):
             "source": "zadanie 5",
             "val": sup["variants"][current]["val"],
             "test": sup["variants"][current]["test"],
-            "path": str(DATA_DIR / f"ws_value_{current}.npz"),
+            "path": f"ws_value_{current}.npz",  # nazwa pliku w DATA_DIR (bez ścieżki bezwzględnej)
         }
     }
 
@@ -137,7 +137,7 @@ def stage_tune(sol, split, res, cfg):
             "best_step": hist[-1]["best_step"],
             "factor": factor,
             "lr": lr,
-            "path": str(path),
+            "path": path.name,
             "val": wv.position_metrics(model, sol, va, decision),
             "test": wv.position_metrics(model, sol, split["test"], decision),
         }
@@ -153,7 +153,7 @@ def stage_tune(sol, split, res, cfg):
     )
 
     for name, r in rows.items():
-        model = Sequential.from_file(r["path"])
+        model = Sequential.from_file(DATA_DIR / r["path"])
         r["matches"] = matches(sol, lambda model=model: wv.NetPlayer(model), cfg["games"])
         mt = r["matches"]
         print(
@@ -163,7 +163,7 @@ def stage_tune(sol, split, res, cfg):
 
     best = max(rows, key=lambda n: (rows[n]["val"]["keep_win_sheep"], rows[n]["val"]["keep_win_wolf"]))
     if best != current:
-        shutil.copy(rows[best]["path"], wv.MODEL_PATH)
+        shutil.copy(DATA_DIR / rows[best]["path"], wv.MODEL_PATH)
     res["tune"] = {
         "variants": rows,
         "previous_final": current,
