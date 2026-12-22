@@ -98,44 +98,85 @@ def stage_tune(sol, split, res, cfg):
     X, y = wv.encode_indices(tr), wv.targets(sol, tr, "B")
     Xs, ys = wv.encode_indices(sub), wv.targets(sol, sub, "B")
     current = sup["final"]["name"]
-    rows = {current: {"source": "zadanie 5", "val": sup["variants"][current]["val"],
-                      "test": sup["variants"][current]["test"], "path": str(DATA_DIR / f"ws_value_{current}.npz")}}
+    rows = {
+        current: {
+            "source": "zadanie 5",
+            "val": sup["variants"][current]["val"],
+            "test": sup["variants"][current]["test"],
+            "path": str(DATA_DIR / f"ws_value_{current}.npz"),
+        }
+    }
 
     def run(name, model, factor, lr, steps):
         w = wv.path_weights(sol, tr, factor, decision)
         wsub = wv.path_weights(sol, sub, factor, decision)
         t0 = time.perf_counter()
-        hist = fit_steps(model, X, y, MSE(), Adam(lr=lr), steps=steps, batch_size=base_cfg["batch"], X_val=Xs, y_val=ys,
-                         eval_every=base_cfg["eval_every"], patience=base_cfg["patience"], seed=11,
-                         sample_weight=w, val_sample_weight=wsub)
+        hist = fit_steps(
+            model,
+            X,
+            y,
+            MSE(),
+            Adam(lr=lr),
+            steps=steps,
+            batch_size=base_cfg["batch"],
+            X_val=Xs,
+            y_val=ys,
+            eval_every=base_cfg["eval_every"],
+            patience=base_cfg["patience"],
+            seed=11,
+            sample_weight=w,
+            val_sample_weight=wsub,
+        )
         secs = time.perf_counter() - t0
         path = DATA_DIR / f"ws_value_{name}.npz"
         model.save(path)
-        rows[name] = {"source": "zadanie 5b", "seconds": secs, "steps_done": hist[-1]["step"], "best_step": hist[-1]["best_step"],
-                      "factor": factor, "lr": lr, "path": str(path),
-                      "val": wv.position_metrics(model, sol, va, decision),
-                      "test": wv.position_metrics(model, sol, split["test"], decision)}
+        rows[name] = {
+            "source": "zadanie 5b",
+            "seconds": secs,
+            "steps_done": hist[-1]["step"],
+            "best_step": hist[-1]["best_step"],
+            "factor": factor,
+            "lr": lr,
+            "path": str(path),
+            "val": wv.position_metrics(model, sol, va, decision),
+            "test": wv.position_metrics(model, sol, split["test"], decision),
+        }
         print(f"[tune] {name}: {secs:.0f} s, val owce {rows[name]['val']['keep_win_sheep']:.5f}", flush=True)
 
-    run("B_path30", wv.build_model(seed=0), 30.0, base_cfg["lr"], base_cfg["steps"])
-    run("B_path_ft", Sequential.from_file(DATA_DIR / f"ws_value_{current}.npz"), base_cfg["path_factor"], 1e-4, cfg["ft_steps"])
+    run("B_path30", wv.build_model(seed=0), 30.0, base_cfg["lr"], cfg["steps"] or base_cfg["steps"])
+    run(
+        "B_path_ft",
+        Sequential.from_file(DATA_DIR / f"ws_value_{current}.npz"),
+        base_cfg["path_factor"],
+        1e-4,
+        cfg["ft_steps"],
+    )
 
     for name, r in rows.items():
         model = Sequential.from_file(r["path"])
-        r["matches"] = matches(sol, lambda: wv.NetPlayer(model), cfg["games"])
-        print(f"[tune] {name}: owce vs idealny {r['matches']['sheep_vs_ideal']}/{cfg['games']}, det {r['matches']['sheep_vs_det']}/8",
-              flush=True)
+        r["matches"] = matches(sol, lambda model=model: wv.NetPlayer(model), cfg["games"])
+        mt = r["matches"]
+        print(
+            f"[tune] {name}: owce vs idealny {mt['sheep_vs_ideal']}/{cfg['games']}, det {mt['sheep_vs_det']}/8",
+            flush=True,
+        )
 
     best = max(rows, key=lambda n: (rows[n]["val"]["keep_win_sheep"], rows[n]["val"]["keep_win_wolf"]))
     if best != current:
         shutil.copy(rows[best]["path"], wv.MODEL_PATH)
-    res["tune"] = {"variants": rows, "previous_final": current, "final": best,
-                   "rule": "max keep_win_sheep na walidacji, przy remisie keep_win_wolf"}
+    res["tune"] = {
+        "variants": rows,
+        "previous_final": current,
+        "final": best,
+        "rule": "max keep_win_sheep na walidacji, przy remisie keep_win_wolf",
+    }
     print(f"[tune] model finalny: {best}", flush=True)
 
 
 def stage_search(sol, split, res, cfg):
-    final = res.get("tune", {}).get("final") or json.loads((DATA_DIR / "ws_supervised.json").read_text())["final"]["name"]
+    final = (
+        res.get("tune", {}).get("final") or json.loads((DATA_DIR / "ws_supervised.json").read_text())["final"]["name"]
+    )
     models = {f"{final} (finalny)": wv.MODEL_PATH, "B_none (słabszy)": DATA_DIR / "ws_value_B_none.npz"}
     sheep_idx, wolf_idx = test_sets(sol, split)
     timing_roots = np.random.default_rng(1).choice(split["test"], size=300, replace=False)
@@ -153,13 +194,16 @@ def stage_search(sol, split, res, cfg):
             for i in timing_roots:
                 wsr.search_scores(model, np.array([i]), d)
             row["ms_per_move"] = 1000 * (time.perf_counter() - t1) / len(timing_roots)
-            row.update(matches(sol, lambda: wsr.SearchPlayer(model, d), cfg["games"]))
+            row.update(matches(sol, lambda model=model, d=d: wsr.SearchPlayer(model, d), cfg["games"]))
             row["seconds"] = time.perf_counter() - t0
             out.append(row)
-            print(f"[search] {label} d={d}: owce {row['keep_win_sheep']:.5f} wilk {row['keep_win_wolf']:.5f} "
-                  f"| owce vs idealny {row['sheep_vs_ideal']}/{row['games']} det {row['sheep_vs_det']}/8 "
-                  f"| wilk vs ε {[row[f'wolf_vs_eps_{e}'] for e in EPS]} | {row['ms_per_move']:.1f} ms/ruch "
-                  f"| {row['seconds']:.0f} s", flush=True)
+            print(
+                f"[search] {label} d={d}: owce {row['keep_win_sheep']:.5f} wilk {row['keep_win_wolf']:.5f} "
+                f"| owce vs idealny {row['sheep_vs_ideal']}/{row['games']} det {row['sheep_vs_det']}/8 "
+                f"| wilk vs ε {[row[f'wolf_vs_eps_{e}'] for e in EPS]} | {row['ms_per_move']:.1f} ms/ruch "
+                f"| {row['seconds']:.0f} s",
+                flush=True,
+            )
             res["search"] = out
             save(res)
     fin = [r for r in out if r["model"].endswith("(finalny)")]
@@ -169,6 +213,7 @@ def stage_search(sol, split, res, cfg):
 
 
 def stage_errors(sol, res, cfg, depth=4):
+    depth = min(depth, max(cfg["depths"]))
     model = Sequential.from_file(wv.MODEL_PATH)
     player = wsr.SearchPlayer(model, depth)
     wolf = wv.IdealPlayer(sol, rng=1)
@@ -189,8 +234,15 @@ def stage_errors(sol, res, cfg, depth=4):
     for i, c in first.most_common(3):
         s = ws.index_to_state(i)
         sc = player.move_scores(s)
-        ex.append({"index": int(i), "games": c, "depth": sol.depth_of(s), "net_move": list(player(s)),
-                   "moves": [{"move": list(m), "search": sc[m], "value": v, "plies": d} for m, v, d in sol.move_table(s)]})
+        ex.append(
+            {
+                "index": int(i),
+                "games": c,
+                "depth": sol.depth_of(s),
+                "net_move": list(player(s)),
+                "moves": [{"move": list(m), "search": sc[m], "value": v, "plies": d} for m, v, d in sol.move_table(s)],
+            }
+        )
     res["errors_d4"] = {"lost_games": int(sum(first.values())), "positions": len(first), "examples": ex}
     print(f"[errors] d={depth}: przegrane {sum(first.values())}, różnych pozycji {len(first)}", flush=True)
 
@@ -199,17 +251,22 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stages", default="tune,search,errors")
     ap.add_argument("--games", type=int, default=1000)
+    ap.add_argument("--quick", action="store_true", help="mały budżet; nadpisuje wyniki w data/")
     args = ap.parse_args()
-    cfg = {"games": args.games, "ft_steps": 50_000, "depths": list(DEPTHS)}
+    cfg = {"games": args.games, "ft_steps": 50_000, "depths": list(DEPTHS), "steps": None}
+    if args.quick:
+        cfg.update(games=24, ft_steps=300, depths=[1, 2, 3], steps=600)
     sol = load_solution()
     split = wv.load_split(sol)
     res = json.loads(RESULTS.read_text()) if RESULTS.exists() else {}
     res["config"] = cfg
     for stage in args.stages.split(","):
         t0 = time.perf_counter()
-        {"tune": lambda: stage_tune(sol, split, res, cfg),
-         "search": lambda: stage_search(sol, split, res, cfg),
-         "errors": lambda: stage_errors(sol, res, cfg)}[stage]()
+        {
+            "tune": lambda: stage_tune(sol, split, res, cfg),
+            "search": lambda: stage_search(sol, split, res, cfg),
+            "errors": lambda: stage_errors(sol, res, cfg),
+        }[stage]()
         res.setdefault("stage_seconds", {})[stage] = time.perf_counter() - t0
         save(res)
         print(f"== etap {stage}: {time.perf_counter() - t0:.0f} s", flush=True)

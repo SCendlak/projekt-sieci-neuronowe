@@ -47,11 +47,22 @@ def main() -> None:
         t0 = time.perf_counter()
         r = wv.match(wv.IdealPlayer(sol, rng=2024), wsr.SearchPlayer(model, depth), args.games)
         lo, hi = wilson(r["wolf_wins"], args.games)
-        row = {"model": name, "file": fname, "depth": depth, "games": args.games, "losses": r["wolf_wins"],
-               "loss_rate": r["wolf_wins"] / args.games, "ci95": [lo, hi], "seconds": time.perf_counter() - t0}
+        row = {
+            "model": name,
+            "file": fname,
+            "depth": depth,
+            "games": args.games,
+            "losses": r["wolf_wins"],
+            "loss_rate": r["wolf_wins"] / args.games,
+            "ci95": [lo, hi],
+            "seconds": time.perf_counter() - t0,
+        }
         rows.append(row)
-        print(f"{name} d={depth}: przegrane {row['losses']}/{args.games}, 95% CI [{100*lo:.3f}%, {100*hi:.3f}%], "
-              f"{row['seconds']:.0f} s", flush=True)
+        print(
+            f"{name} d={depth}: przegrane {row['losses']}/{args.games}, 95% CI [{100 * lo:.3f}%, {100 * hi:.3f}%], "
+            f"{row['seconds']:.0f} s",
+            flush=True,
+        )
         (DATA_DIR / "ws_verify.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False))
 
 
