@@ -1,6 +1,6 @@
 # Plan notebooków
 
-Kolejność notebooków idzie za konspektem zajęć (kolumna „zajęcia” poniżej). Z zajęć bierzemy tylko kolejność tematów i sposób budowy notebooka: teoria ze wzorami, krótki kod, rysunek, podsumowanie i materiały. Treść, przykłady i zadania z zajęć nie trafiają do notebooków: każdy przykład dotyczy wilka i owiec, tekst nie odwołuje się do zajęć, nie ma sekcji z zadaniami ani rozwiązaniami.
+Kolejność notebooków idzie za konspektem zajęć (kolumna „zajęcia” poniżej). Z zajęć bierzemy tylko kolejność tematów i sposób budowy notebooka: teoria ze wzorami, krótki kod, rysunek, podsumowanie i materiały. Treść, przykłady i zadania z zajęć nie trafiają do notebooków: każdy przykład dotyczy wilka i owiec, tekst nie odwołuje się do zajęć, nie ma sekcji z zadaniami ani rozwiązaniami. Tekst nie zawiera też odsyłaczy: do starej wersji (`old/`), do plików i katalogów, do nazw funkcji pomocniczych z pakietu, do innych notebooków ani do innych sekcji.
 
 Kod w PyTorchu, scikit-learn tam, gdzie się przydaje (model liniowy jako punkt odniesienia, PCA, metryki). Wspólny kod jest w pakiecie `wio`, notebook pokazuje to, czego dotyczy jego temat. Opisy w notebookach przechodzą przez skill humanizer (na MacBooku).
 
