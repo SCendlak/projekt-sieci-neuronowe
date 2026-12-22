@@ -1,0 +1,1133 @@
+{
+ "seed": 13013,
+ "quick": false,
+ "counts": {
+  "legal": 2013760,
+  "reachable": 1788326,
+  "unreachable_legal": 225434,
+  "unreachable_won_nonterminal": 88749,
+  "seen_rl": 660325,
+  "seen_sup": 1332139
+ },
+ "keep_win": [
+  {
+   "net": "rl",
+   "name": "RL λ=0.7",
+   "group": "A",
+   "depth": 1,
+   "group_size": 354916,
+   "keep_wolf": 0.9976675737213306,
+   "n_wolf": 18007,
+   "keep_wolf_critical": 0.9710526315789474,
+   "n_wolf_critical": 1140,
+   "keep_sheep": 0.9668840943301555,
+   "n_sheep": 1993,
+   "keep_sheep_critical": 0.9028925619834711,
+   "n_sheep_critical": 484
+  },
+  {
+   "net": "rl",
+   "name": "RL λ=0.7",
+   "group": "A",
+   "depth": 3,
+   "group_size": 354916,
+   "keep_wolf": 0.9994446604098406,
+   "n_wolf": 18007,
+   "keep_wolf_critical": 0.9921052631578947,
+   "n_wolf_critical": 1140,
+   "keep_sheep": 0.9904666332162569,
+   "n_sheep": 1993,
+   "keep_sheep_critical": 0.9772727272727273,
+   "n_sheep_critical": 484
+  },
+  {
+   "net": "rl",
+   "name": "RL λ=0.7",
+   "group": "B",
+   "depth": 1,
+   "group_size": 521601,
+   "keep_wolf": 0.9978279756733276,
+   "n_wolf": 18416,
+   "keep_wolf_critical": 0.9392789373814042,
+   "n_wolf_critical": 527,
+   "keep_sheep": 0.9065656565656566,
+   "n_sheep": 1584,
+   "keep_sheep_critical": 0.8603945371775418,
+   "n_sheep_critical": 659
+  },
+  {
+   "net": "rl",
+   "name": "RL λ=0.7",
+   "group": "B",
+   "depth": 3,
+   "group_size": 521601,
+   "keep_wolf": 0.999728496959166,
+   "n_wolf": 18416,
+   "keep_wolf_critical": 0.9905123339658444,
+   "n_wolf_critical": 527,
+   "keep_sheep": 0.9678030303030303,
+   "n_sheep": 1584,
+   "keep_sheep_critical": 0.952959028831563,
+   "n_sheep_critical": 659
+  },
+  {
+   "net": "rl",
+   "name": "RL λ=0.7",
+   "group": "C",
+   "depth": 1,
+   "group_size": 49224,
+   "keep_wolf": 0.9905915798023555,
+   "n_wolf": 14774,
+   "keep_wolf_critical": 0.8762254901960784,
+   "n_wolf_critical": 816,
+   "keep_sheep": 0.9527363184079602,
+   "n_sheep": 5226,
+   "keep_sheep_critical": 0.7743506493506493,
+   "n_sheep_critical": 616
+  },
+  {
+   "net": "rl",
+   "name": "RL λ=0.7",
+   "group": "C",
+   "depth": 3,
+   "group_size": 49224,
+   "keep_wolf": 0.998578583998917,
+   "n_wolf": 14774,
+   "keep_wolf_critical": 0.9791666666666666,
+   "n_wolf_critical": 816,
+   "keep_sheep": 0.9827784156142365,
+   "n_sheep": 5226,
+   "keep_sheep_critical": 0.9318181818181818,
+   "n_sheep_critical": 616
+  },
+  {
+   "net": "sup",
+   "name": "B_path30",
+   "group": "A",
+   "depth": 1,
+   "group_size": 701469,
+   "keep_wolf": 0.99901299555848,
+   "n_wolf": 18237,
+   "keep_wolf_critical": 0.9802110817941952,
+   "n_wolf_critical": 758,
+   "keep_sheep": 0.9971639251276234,
+   "n_sheep": 1763,
+   "keep_sheep_critical": 0.9950576606260296,
+   "n_sheep_critical": 607
+  },
+  {
+   "net": "sup",
+   "name": "B_path30",
+   "group": "A",
+   "depth": 3,
+   "group_size": 701469,
+   "keep_wolf": 0.9998354992597467,
+   "n_wolf": 18237,
+   "keep_wolf_critical": 0.996042216358839,
+   "n_wolf_critical": 758,
+   "keep_sheep": 0.998298355076574,
+   "n_sheep": 1763,
+   "keep_sheep_critical": 0.9950576606260296,
+   "n_sheep_critical": 607
+  },
+  {
+   "net": "sup",
+   "name": "B_path30",
+   "group": "B",
+   "depth": 1,
+   "group_size": 175048,
+   "keep_wolf": 0.9992885288966725,
+   "n_wolf": 18272,
+   "keep_wolf_critical": 0.9839142091152815,
+   "n_wolf_critical": 746,
+   "keep_sheep": 0.9959490740740741,
+   "n_sheep": 1728,
+   "keep_sheep_critical": 0.9897435897435898,
+   "n_sheep_critical": 585
+  },
+  {
+   "net": "sup",
+   "name": "B_path30",
+   "group": "B",
+   "depth": 3,
+   "group_size": 175048,
+   "keep_wolf": 0.9997810858143608,
+   "n_wolf": 18272,
+   "keep_wolf_critical": 0.9959785522788204,
+   "n_wolf_critical": 746,
+   "keep_sheep": 0.9982638888888888,
+   "n_sheep": 1728,
+   "keep_sheep_critical": 0.9965811965811966,
+   "n_sheep_critical": 585
+  },
+  {
+   "net": "sup",
+   "name": "B_path30",
+   "group": "C",
+   "depth": 1,
+   "group_size": 49224,
+   "keep_wolf": 0.9975672388160562,
+   "n_wolf": 14798,
+   "keep_wolf_critical": 0.9621026894865525,
+   "n_wolf_critical": 818,
+   "keep_sheep": 0.9905805459438678,
+   "n_sheep": 5202,
+   "keep_sheep_critical": 0.9447154471544715,
+   "n_sheep_critical": 615
+  },
+  {
+   "net": "sup",
+   "name": "B_path30",
+   "group": "C",
+   "depth": 3,
+   "group_size": 49224,
+   "keep_wolf": 0.9989187728071361,
+   "n_wolf": 14798,
+   "keep_wolf_critical": 0.9828850855745721,
+   "n_wolf_critical": 818,
+   "keep_sheep": 0.9967320261437909,
+   "n_sheep": 5202,
+   "keep_sheep_critical": 0.983739837398374,
+   "n_sheep_critical": 615
+  }
+ ],
+ "games": {
+  "rl_d1_C": {
+   "games": 1000,
+   "losses": 73,
+   "ci": [
+    0.058459026109697505,
+    0.09080902568832522
+   ]
+  },
+  "rl_d1_B_rl": {
+   "games": 1000,
+   "losses": 168,
+   "ci": [
+    0.1461079465913624,
+    0.1924330210829785
+   ]
+  },
+  "rl_d3_C": {
+   "games": 1000,
+   "losses": 33,
+   "ci": [
+    0.0235929278963097,
+    0.04598126458536856
+   ]
+  },
+  "rl_d3_B_rl": {
+   "games": 1000,
+   "losses": 58,
+   "ci": [
+    0.045133278145642095,
+    0.07424957640875146
+   ]
+  },
+  "sup_d3_C": {
+   "games": 1000,
+   "losses": 5,
+   "ci": [
+    0.002137535513789148,
+    0.01165095544644798
+   ]
+  },
+  "sup_d3_B_rl": {
+   "games": 1000,
+   "losses": 6,
+   "ci": [
+    0.002752669125748582,
+    0.013028168317397157
+   ]
+  }
+ },
+ "custom_starts": [
+  {
+   "index": 2013760,
+   "square": "b8",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": true,
+   "standard": true,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 2013761,
+   "square": "b8",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": true,
+   "standard": true,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 2085680,
+   "square": "d8",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": true,
+   "standard": true,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 2085681,
+   "square": "d8",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": true,
+   "standard": true,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 2157600,
+   "square": "f8",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": true,
+   "standard": true,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 2157601,
+   "square": "f8",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": true,
+   "standard": true,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 2229520,
+   "square": "h8",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": true,
+   "standard": true,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 2229521,
+   "square": "h8",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": true,
+   "standard": true,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1726080,
+   "square": "a7",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 1,
+    "ci": [
+     0.0008831687058453754,
+     0.02777370469642793
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1726081,
+   "square": "a7",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": true,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1798000,
+   "square": "c7",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1798001,
+   "square": "c7",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": true,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1869920,
+   "square": "e7",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 3,
+    "ci": [
+     0.005114237753504752,
+     0.043165729115389295
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1869921,
+   "square": "e7",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": true,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1941840,
+   "square": "g7",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 7,
+    "ci": [
+     0.01705554191525804,
+     0.07047061188687749
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1941841,
+   "square": "g7",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": true,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1438400,
+   "square": "b6",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 1,
+    "ci": [
+     0.0008831687058453754,
+     0.02777370469642793
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1438401,
+   "square": "b6",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 5,
+    "ci": [
+     0.010724719583860124,
+     0.05717834075165468
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1510320,
+   "square": "d6",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 52,
+    "ci": [
+     0.20413830023580237,
+     0.32490745656529973
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1510321,
+   "square": "d6",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1582240,
+   "square": "f6",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 55,
+    "ci": [
+     0.21779700288091797,
+     0.3406833941201153
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1582241,
+   "square": "f6",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 8,
+    "ci": [
+     0.020405631961019504,
+     0.0769320685744264
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 1,
+    "ci": [
+     0.0008831687058453754,
+     0.02777370469642793
+    ]
+   }
+  },
+  {
+   "index": 1654160,
+   "square": "h6",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 5,
+    "ci": [
+     0.010724719583860124,
+     0.05717834075165468
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1654161,
+   "square": "h6",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 9,
+    "ci": [
+     0.02385254288504434,
+     0.08329670438371192
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1150720,
+   "square": "a5",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 3,
+    "ci": [
+     0.005114237753504752,
+     0.043165729115389295
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1150721,
+   "square": "a5",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 1,
+    "ci": [
+     0.0008831687058453754,
+     0.02777370469642793
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1222640,
+   "square": "c5",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 54,
+    "ci": [
+     0.21323449773870293,
+     0.33543435252902
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1222641,
+   "square": "c5",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 8,
+    "ci": [
+     0.020405631961019504,
+     0.0769320685744264
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1294560,
+   "square": "e5",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 82,
+    "ci": [
+     0.3441567485880499,
+     0.47923541021236327
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1294561,
+   "square": "e5",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 200,
+    "ci": [
+     0.9811546733310369,
+     0.9999999999999999
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1366480,
+   "square": "g5",
+   "turn": "wilk",
+   "winner": "owce",
+   "depth": 44,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 54,
+    "ci": [
+     0.21323449773870293,
+     0.33543435252902
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  },
+  {
+   "index": 1366481,
+   "square": "g5",
+   "turn": "owce",
+   "winner": "owce",
+   "depth": 43,
+   "reachable": false,
+   "standard": false,
+   "rl_d1": {
+    "games": 200,
+    "losses": 13,
+    "ci": [
+     0.0383763544916145,
+     0.10801907971038324
+    ]
+   },
+   "sup_d3": {
+    "games": 200,
+    "losses": 0,
+    "ci": [
+     0.0,
+     0.018845326668962936
+    ]
+   }
+  }
+ ],
+ "examples": [
+  {
+   "kind": "gubi",
+   "index": 1294561,
+   "sheep": 15,
+   "wolf": 18,
+   "turn": 1,
+   "depth": 43,
+   "square": "e5",
+   "first": "owce",
+   "rl_losses": 200,
+   "rl_games": 200,
+   "sup_losses": 0,
+   "label": "Wilk na e5, zaczynają owce: sieć RL przegrywa 200/200"
+  },
+  {
+   "kind": "gubi",
+   "index": 1294560,
+   "sheep": 15,
+   "wolf": 18,
+   "turn": 0,
+   "depth": 44,
+   "square": "e5",
+   "first": "wilk",
+   "rl_losses": 82,
+   "rl_games": 200,
+   "sup_losses": 0,
+   "label": "Wilk na e5, zaczyna wilk: sieć RL przegrywa 82/200"
+  },
+  {
+   "kind": "gubi",
+   "index": 1582240,
+   "sheep": 15,
+   "wolf": 22,
+   "turn": 0,
+   "depth": 44,
+   "square": "f6",
+   "first": "wilk",
+   "rl_losses": 55,
+   "rl_games": 200,
+   "sup_losses": 0,
+   "label": "Wilk na f6, zaczyna wilk: sieć RL przegrywa 55/200"
+  },
+  {
+   "kind": "gubi",
+   "index": 1222640,
+   "sheep": 15,
+   "wolf": 17,
+   "turn": 0,
+   "depth": 44,
+   "square": "c5",
+   "first": "wilk",
+   "rl_losses": 54,
+   "rl_games": 200,
+   "sup_losses": 0,
+   "label": "Wilk na c5, zaczyna wilk: sieć RL przegrywa 54/200"
+  },
+  {
+   "kind": "radzi",
+   "index": 1798000,
+   "sheep": 15,
+   "wolf": 25,
+   "turn": 0,
+   "depth": 44,
+   "square": "c7",
+   "first": "wilk",
+   "rl_losses": 0,
+   "rl_games": 200,
+   "sup_losses": 0,
+   "label": "Wilk na c7, zaczyna wilk: sieć RL wygrywa 200/200"
+  },
+  {
+   "kind": "radzi",
+   "index": 1510321,
+   "sheep": 15,
+   "wolf": 21,
+   "turn": 1,
+   "depth": 43,
+   "square": "d6",
+   "first": "owce",
+   "rl_losses": 0,
+   "rl_games": 200,
+   "sup_losses": 0,
+   "label": "Wilk na d6, zaczynają owce: sieć RL wygrywa 200/200"
+  }
+ ],
+ "seconds": 61.61015709998901
+}
