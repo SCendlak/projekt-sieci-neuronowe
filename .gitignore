@@ -17,5 +17,8 @@ data/*
 !data/ws_value_B_path30.npz
 !data/ttt_value.npz
 
+# Zrzuty ekranu ze sprawdzeń w przeglądarce: w repozytorium tylko kilka najważniejszych
+presentation/screenshots/_all/
+
 # System
 .DS_Store

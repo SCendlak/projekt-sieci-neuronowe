@@ -12,39 +12,54 @@
   "parents": 0,
   "type": 0,
   "ideal_move": 0,
+  "tree_rl": 0,
+  "tree_games": 0,
+  "tree_checked": 1629,
   "maxDiff": 3.2751579226442118e-15,
   "failures": [],
   "ok": true,
-  "seconds": 0.8158000000119209
+  "seconds": 0.8463999999761581
  },
  "webgl_renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
  "wolf_plies": 34,
+ "anim_bar_visible_during_ai": true,
  "wolf_result": "Wygrała sieć",
  "wolf_summary": "Wygrywają owce: wilk nie ma ruchu. Partia trwała 34 półruchy.",
- "wolf_seconds": 10.806641817092896,
- "fps_animation_rl": 60.04736130026357,
+ "wolf_seconds": 11.01021409034729,
+ "fps_animation_rl": 59.98141421028557,
  "sheep_plies": 12,
  "sheep_result": "Wygrała sieć",
  "sheep_summary": "Wygrywa wilk: wilk doszedł do dolnego wiersza. Partia trwała 13 półruchów.",
- "sheep_seconds": 2.9850947856903076,
- "fps_animation_search": 60.001690190873916,
+ "sheep_seconds": 2.936570167541504,
+ "fps_animation_search": 60.01690617075232,
  "tour_rl": {
   "steps": 11,
-  "fps_min": 59.94266354108567,
-  "fps_mean": 60.055155758795856
+  "fps_min": 59.755780716713346,
+  "fps_mean": 60.04287244237271
  },
  "tour_sup": {
   "steps": 11,
-  "fps_min": 59.849076240662356,
-  "fps_mean": 60.00815944922794
+  "fps_min": 59.67825636072351,
+  "fps_mean": 60.08872949900262
  },
- "fps_aivai": 60.01753321050213,
+ "fps_aivai": 60.00134834442441,
  "aivai_paused_by_tour": true,
- "aivai_seconds": 104.38574314117432,
+ "aivai_seconds": 104.39543509483337,
  "aivai_result": "Wygrały owce (sieć RL) | Wygrywają owce: wilk nie ma ruchu. Partia trwała 44 półruchy.",
  "demo_stats": {
   "0": 0,
   "1": 3
  },
- "page_errors": []
+ "page_errors": [],
+ "kept_screenshots": [
+  "01_start.png",
+  "02_animacja.png",
+  "tour_rl_01.png",
+  "tour_rl_04.png",
+  "tour_rl_08.png",
+  "menu.png",
+  "tree_start.png",
+  "tree_siec.png",
+  "tree_blad.png"
+ ]
 }
