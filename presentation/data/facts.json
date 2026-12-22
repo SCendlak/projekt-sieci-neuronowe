@@ -1,0 +1,46 @@
+{
+ "test_vectors": 1967,
+ "rl": {
+  "name": "RL λ=0.7",
+  "lam": 0.7,
+  "games": 1500000,
+  "seconds": 1188.4510234905756,
+  "states": 58114397,
+  "gamma": 0.98,
+  "losses": 2,
+  "loss_games": 10000,
+  "det": 8,
+  "seeds": {
+   "losses_d1": {
+    "mean": 17.666666666666668,
+    "min": 0.0,
+    "max": 51.0
+   },
+   "losses_d3": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   }
+  }
+ },
+ "sup": {
+  "losses": 1,
+  "loss_games": 10000,
+  "det": 8,
+  "name": "B_path30",
+  "n_train": 1332139,
+  "factor": 30.0,
+  "seconds": 91.42417512502288,
+  "decision_states": 143730,
+  "depth": 3
+ },
+ "solver": {
+  "legal": 2013760,
+  "reachable": 1788326,
+  "seconds": 0.34312370797852054,
+  "max_depth": 44
+ },
+ "nn": {
+  "gc_max": 2.8156055040359193e-08
+ }
+}

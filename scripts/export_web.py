@@ -57,6 +57,61 @@ def moves_of(idx: np.ndarray) -> list[list[list[int]]]:
     return [[[int(src[r, j]), int(dst[r, j])] for j in np.flatnonzero(valid[r])] for r in range(len(idx))]
 
 
+def facts(players: dict, n_vectors: int) -> dict:
+    """Liczby do przewodnika w aplikacji (z plików wyników w data/)."""
+
+    def load(name: str) -> dict | list | None:
+        p = DATA_DIR / name
+        return json.loads(p.read_text()) if p.exists() else None
+
+    basics, sup, search, final, seeds = (
+        load(n) for n in ("basics.json", "ws_supervised.json", "ws_search.json", "ws_final.json", "ws_td_seeds.json")
+    )
+    rl_name, sup_name = players["najlepszy RL"]["name"], players["najlepszy nadzorowany"]["name"]
+    rl_tag = players["najlepszy RL"]["file"].removeprefix("td_").removesuffix("_model.npz")
+    curve = load(f"ws_td_{rl_tag}.json")
+    out: dict = {"test_vectors": n_vectors}
+    if curve:
+        last = curve["curve"][-1]
+        out["rl"] = {
+            "name": rl_name,
+            "lam": curve["cfg"]["lam"],
+            "games": last["games"],
+            "seconds": last["train_seconds"],
+            "states": last["states_seen"],
+            "gamma": curve["cfg"]["gamma"],
+        }
+    if final:
+        for role, key in (("najlepszy RL", "rl"), ("najlepszy nadzorowany", "sup")):
+            row = next((r for r in final["table_b"] if r["role"] == role), None)
+            if row:
+                out.setdefault(key, {}).update(losses=row["losses"], loss_games=row["games"], det=row["sheep_vs_det"])
+    if seeds:
+        lam = "0.7" if "0.7" in rl_tag else "0"
+        out.setdefault("rl", {})["seeds"] = {k: seeds["summary"][lam][k] for k in ("losses_d1", "losses_d3")}
+    if sup and search:
+        v = search["tune"]["variants"].get(sup_name, {})
+        out["sup"] = {
+            **out.get("sup", {}),
+            "name": sup_name,
+            "n_train": sup["split"]["train"],
+            "factor": v.get("factor", sup["config"].get("path_factor")),
+            "seconds": v.get("seconds"),
+            "decision_states": sup["decision"]["states"],
+            "depth": players["najlepszy nadzorowany"]["depth"],
+        }
+    if basics:
+        ws_ = basics["ws"]
+        out["solver"] = {
+            "legal": ws_["legal"],
+            "reachable": ws_["reachable"],
+            "seconds": ws_["solve_seconds"],
+            "max_depth": ws_["max_depth"],
+        }
+        out["nn"] = {"gc_max": max(basics["nn"]["gc_bce"], basics["nn"]["gc_mse"])}
+    return out
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     sol = load_solution()
@@ -119,6 +174,7 @@ def main() -> None:
     (OUT / "testvectors.json").write_text(
         json.dumps({"rl_depth": rl_info["depth"], "sup_depth": sup_info["depth"], "vectors": vectors})
     )
+    (OUT / "facts.json").write_text(json.dumps(facts(players, len(vectors)), ensure_ascii=False, indent=1))
     sizes = {p.name: p.stat().st_size for p in sorted(OUT.iterdir())}
     print(f"wektory testowe: {len(vectors)}, pliki: {sizes}")
 
