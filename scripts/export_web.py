@@ -7,7 +7,8 @@ Zapisuje do ``presentation/data/``:
 * ``solver.bin``: jeden bajt ze znakiem na indeks stanu: ``v * (d + 1)``, 0 dla pozycji
   niemożliwej (``v`` wynik z perspektywy strony na ruchu, ``d`` półruchy do końca);
 * ``testvectors.json``: ok. 2000 pozycji z legalnymi ruchami (w kolejności generowania),
-  końcem gry, wyjściami obu sieci, ruchem wybranym przez każdego gracza i kodem z solvera.
+  końcem gry, wyjściami obu sieci, ruchem wybranym przez każdego gracza, kodem z solvera,
+  typem pozycji (``ws_graph.position_types``) i ruchem idealnym.
   Strona w trybie ``?selftest`` i ``presentation/selftest.mjs`` sprawdzają z nimi zgodność JS.
 
     uv run python scripts/export_web.py
@@ -22,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from wilk import wolfsheep as ws
+from wilk import ws_graph
 from wilk import ws_search as wsr
 from wilk import ws_value as wv
 from wilk.nn import Dense, Sequential, predict_batched
@@ -151,6 +153,7 @@ def main() -> None:
     sup_v = predict_batched(sup, wv.encode_indices(idx))[:, 0]
     moves = moves_of(idx)
     rl_player, sup_player = wsr.SearchPlayer(rl, rl_info["depth"]), wsr.SearchPlayer(sup, sup_info["depth"])
+    types = ws_graph.position_types(sol, idx)
     vectors = []
     for k, i in enumerate(idx):
         s = ws.index_to_state(i)
@@ -169,6 +172,8 @@ def main() -> None:
                 "rl_move": None if term[k] else list(rl_player(s)),
                 "sup_move": None if term[k] else list(sup_player(s)),
                 "solver": int(code[i]),
+                "type": int(types[k]),
+                "ideal_move": None if term[k] else list(min(sol.best_moves(s, fastest=True))),
             }
         )
     (OUT / "testvectors.json").write_text(

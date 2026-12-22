@@ -1,0 +1,80 @@
+{
+ "points": 1788326,
+ "transitions": 6805800,
+ "overview_nodes": 154,
+ "overview_edges": 204,
+ "longest_ideal_plies": 44,
+ "strategy_default": {
+  "ideal_nodes": 1523,
+  "ideal_edges": 2085,
+  "net_nodes": 2994,
+  "net_edges": 4278,
+  "net_full_nodes": 16728,
+  "net_full_edges": 26546,
+  "common_nodes": 726,
+  "net_only_nodes": 2268,
+  "ideal_only_nodes": 797,
+  "net_sheep_moves": 1780,
+  "net_same_as_ideal": 1020,
+  "net_other_but_wins": 753,
+  "net_loses_win": 7,
+  "net_lost_positions": 6
+ },
+ "strategy_all": {
+  "ideal_nodes": 3036,
+  "ideal_edges": 4213,
+  "net_nodes": 6456,
+  "net_edges": 9449,
+  "net_full_nodes": 26566,
+  "net_full_edges": 42029,
+  "common_nodes": 1404,
+  "net_only_nodes": 5052,
+  "ideal_only_nodes": 1632,
+  "net_sheep_moves": 3872,
+  "net_same_as_ideal": 2115,
+  "net_other_but_wins": 1749,
+  "net_loses_win": 8,
+  "net_lost_positions": 7
+ },
+ "wolf_net_default": {
+  "nodes": 4668,
+  "edges": 7839,
+  "all_wolf_nodes": 26290,
+  "all_wolf_edges": 62088,
+  "wolf_moves": 2580,
+  "wolf_longest_defence": 2476,
+  "wolf_faster_loss": 104,
+  "sheep_wins_everywhere": true
+ },
+ "counts": {
+  "all64": 76245120,
+  "index": 2301440,
+  "legal": 2013760,
+  "reachable": 1788326,
+  "terminal": 123152,
+  "decision": 130957,
+  "critical": 60206,
+  "rl_errors": 6986,
+  "rl_decision_ok": 123971,
+  "rl_critical_ok": 55506,
+  "ideal_sub": 3036,
+  "ideal_sub_decision": 1524,
+  "ideal_sub_critical": 262,
+  "ideal_sub_rl_errors": 14,
+  "ideal": 140,
+  "seen_rl": 660325,
+  "seen_sup": 1332139,
+  "types": {
+   "koniec gry": 123152,
+   "przegrana": 788657,
+   "pewna": 745560,
+   "decyzyjna": 70751,
+   "krytyczna": 60206
+  }
+ },
+ "sizes": {
+  "graph_flags.bin": 1788326,
+  "graph_meta.json": 686588,
+  "graph_points.bin": 7153304
+ }
+}
