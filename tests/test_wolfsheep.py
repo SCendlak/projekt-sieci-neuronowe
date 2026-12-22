@@ -141,7 +141,9 @@ def test_solution_consistency_sample(sol):
         if w is not None:
             assert (v, d) == (1 if w == s.turn else -1, 0)
             continue
-        kids = [(int(sol.value[j]), int(sol.depth[j])) for j in (ws.state_index(ws.apply(s, m)) for m in ws.legal_moves(s))]
+        kids = [
+            (int(sol.value[j]), int(sol.depth[j])) for j in (ws.state_index(ws.apply(s, m)) for m in ws.legal_moves(s))
+        ]
         assert v == max(-kv for kv, _ in kids)
         if v == 1:
             assert d == 1 + min(kd for kv, kd in kids if kv == -1)

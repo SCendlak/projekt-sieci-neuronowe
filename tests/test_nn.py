@@ -85,9 +85,7 @@ def test_xor_sgd_momentum():
 
 def test_fit_history_with_validation():
     model = make_xor_net(seed=0)
-    history = fit(
-        model, XOR_X, XOR_Y, MSE(), SGD(lr=0.1), epochs=3, batch_size=2, X_val=XOR_X, y_val=XOR_Y, seed=0
-    )
+    history = fit(model, XOR_X, XOR_Y, MSE(), SGD(lr=0.1), epochs=3, batch_size=2, X_val=XOR_X, y_val=XOR_Y, seed=0)
     assert [h["epoch"] for h in history] == [1, 2, 3]
     assert all({"loss", "val_loss", "time"} <= h.keys() for h in history)
 
@@ -162,8 +160,17 @@ def test_gradient_check_with_sample_weight(loss):
 def test_fit_accepts_uint8_and_weights():
     model = make_xor_net(seed=0)
     X = XOR_X.astype(np.uint8)
-    hist = fit(model, X, XOR_Y, BinaryCrossEntropy(), Adam(lr=0.05), epochs=300, batch_size=4,
-               seed=0, sample_weight=np.array([1.0, 2.0, 2.0, 1.0]))
+    hist = fit(
+        model,
+        X,
+        XOR_Y,
+        BinaryCrossEntropy(),
+        Adam(lr=0.05),
+        epochs=300,
+        batch_size=4,
+        seed=0,
+        sample_weight=np.array([1.0, 2.0, 2.0, 1.0]),
+    )
     assert np.array_equal((model.predict(XOR_X) > 0.5).astype(float), XOR_Y)
     assert hist[-1]["loss"] < hist[0]["loss"]
 
@@ -177,8 +184,20 @@ def test_fit_steps_early_stopping_restores_best():
     X_val, y_val = rng.normal(size=(40, 3)), rng.normal(size=(40, 1))
     model = make_net_3_5_4_1(seed=0)
     model.layers[-1] = Tanh()
-    hist = fit_steps(model, X, y, MSE(), Adam(lr=0.05), steps=2000, batch_size=8, X_val=X_val,
-                     y_val=y_val, eval_every=20, patience=5, seed=0)
+    hist = fit_steps(
+        model,
+        X,
+        y,
+        MSE(),
+        Adam(lr=0.05),
+        steps=2000,
+        batch_size=8,
+        X_val=X_val,
+        y_val=y_val,
+        eval_every=20,
+        patience=5,
+        seed=0,
+    )
     assert len(hist) < 100  # zatrzymał się wcześniej
     best = min(h["val_loss"] for h in hist)
     assert hist[-1]["best_step"] == next(h["step"] for h in hist if h["val_loss"] == best)

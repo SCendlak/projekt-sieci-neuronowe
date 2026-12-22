@@ -10,7 +10,7 @@ from . import wolfsheep as ws
 LIGHT_SQ = "#f3ede2"
 DARK_SQ = "#b9a68c"
 INK = "#191919"
-WOLF_COLOR = "#257de0"   # kolor kategorii „wilk” na wykresach
+WOLF_COLOR = "#257de0"  # kolor kategorii „wilk” na wykresach
 SHEEP_COLOR = "#f47230"  # kolor kategorii „owce” na wykresach
 
 
@@ -40,8 +40,16 @@ def draw_board(
     if numbers:
         for sq in range(ws.N_SQUARES):
             r, c = ws.coords(sq)
-            ax.text(c + 0.5, r + 0.5, str(sq), fontsize=11 if not pieces else 7, color=INK,
-                    alpha=0.8, ha="center" if not pieces else "left", va="center" if not pieces else "bottom")
+            ax.text(
+                c + 0.5,
+                r + 0.5,
+                str(sq),
+                fontsize=11 if not pieces else 7,
+                color=INK,
+                alpha=0.8,
+                ha="center" if not pieces else "left",
+                va="center" if not pieces else "bottom",
+            )
     for sq in marks or []:
         r, c = ws.coords(sq)
         ax.add_patch(Circle((c + 0.5, r + 0.5), 0.36, fill=False, ec=INK, lw=1.2, ls="--"))
@@ -54,9 +62,18 @@ def draw_board(
         ax.text(c + 0.5, r + 0.5, "W", color="white", ha="center", va="center", fontsize=11, weight="bold")
     if move is not None:
         (r0, c0), (r1, c1) = ws.coords(move[0]), ws.coords(move[1])
-        ax.add_patch(FancyArrowPatch((c0 + 0.5, r0 + 0.5), (c1 + 0.5, r1 + 0.5),
-                                     arrowstyle="-|>", mutation_scale=12, color="#c0392b", lw=2,
-                                     shrinkA=2, shrinkB=13))
+        ax.add_patch(
+            FancyArrowPatch(
+                (c0 + 0.5, r0 + 0.5),
+                (c1 + 0.5, r1 + 0.5),
+                arrowstyle="-|>",
+                mutation_scale=12,
+                color="#c0392b",
+                lw=2,
+                shrinkA=2,
+                shrinkB=13,
+            )
+        )
     ax.set_xlim(0, 8)
     ax.set_ylim(0, 8)
     ax.set_aspect("equal")

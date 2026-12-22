@@ -162,12 +162,7 @@ def _raw_moves(state: State) -> list[Move]:
     occupied = sheep | (1 << wolf)
     if turn == WOLF:
         return [(wolf, int(t)) for t in WOLF_NB[wolf] if t >= 0 and not occupied >> int(t) & 1]
-    return [
-        (s, int(t))
-        for s in sheep_squares(sheep)
-        for t in SHEEP_NB[s]
-        if t >= 0 and not occupied >> int(t) & 1
-    ]
+    return [(s, int(t)) for s in sheep_squares(sheep) for t in SHEEP_NB[s] if t >= 0 and not occupied >> int(t) & 1]
 
 
 def winner(state: State) -> int | None:
@@ -289,8 +284,3 @@ def index_to_state(index: int) -> State:
     rest = index // 2
     wolf, k = divmod(rest, N_COMB)
     return State(int(COMB_MASK[k]), int(wolf), turn)
-
-
-def is_possible(state: State) -> bool:
-    """Czy pozycja jest możliwa (wilk nie stoi na polu owcy)."""
-    return not state.sheep >> state.wolf & 1

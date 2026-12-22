@@ -70,7 +70,6 @@ from . import wolfsheep as ws
 from .nn import MSE, Adam, Sequential, predict_batched
 from .ws_value import build_model, encode_indices, move_scores, rule_terminal
 
-
 # ---------------------------------------------------------------------------
 # λ-zwroty
 # ---------------------------------------------------------------------------
@@ -117,10 +116,10 @@ def lambda_returns(
 
 @dataclass
 class Game:
-    states: np.ndarray        # indeksy s_0..s_T (s_T końcowy)
-    explore: np.ndarray       # czy ruch w s_t był losowy, t = 0..T-1
-    greedy: np.ndarray        # max_m -V(s_t ⊕ m) z chwili gry
-    terminal_value: int       # r_T z perspektywy strony na ruchu w s_T
+    states: np.ndarray  # indeksy s_0..s_T (s_T końcowy)
+    explore: np.ndarray  # czy ruch w s_t był losowy, t = 0..T-1
+    greedy: np.ndarray  # max_m -V(s_t ⊕ m) z chwili gry
+    terminal_value: int  # r_T z perspektywy strony na ruchu w s_T
     winner: int
 
 
@@ -128,12 +127,13 @@ def random_starts(n: int, rng: np.random.Generator) -> np.ndarray:
     """Indeksy losowych startów: kolumna wilka i strona zaczynająca losowane jednostajnie."""
     cols = rng.choice(ws.WOLF_START_COLUMNS, size=n)
     first = rng.integers(0, 2, size=n)
-    return np.array([ws.state_index(ws.initial_state(int(c), "wolf" if f == 0 else "sheep"))
-                     for c, f in zip(cols, first)], dtype=np.int64)
+    starts = [ws.initial_state(int(c), "wolf" if f == 0 else "sheep") for c, f in zip(cols, first, strict=True)]
+    return np.array([ws.state_index(s) for s in starts], dtype=np.int64)
 
 
-def self_play(model: Sequential, n_games: int, eps: float, rng: np.random.Generator,
-              starts: np.ndarray | None = None) -> list[Game]:
+def self_play(
+    model: Sequential, n_games: int, eps: float, rng: np.random.Generator, starts: np.ndarray | None = None
+) -> list[Game]:
     """Rozgrywa ``n_games`` partii równolegle; sieć gra obiema stronami, eksploracja ε-zachłanna."""
     cur = random_starts(n_games, rng) if starts is None else np.asarray(starts, dtype=np.int64).copy()
     traj = [[int(s)] for s in cur]
@@ -163,21 +163,37 @@ def self_play(model: Sequential, n_games: int, eps: float, rng: np.random.Genera
         s_T = traj[gi][-1]
         r_T = int(tval[gi])
         turn = s_T % 2
-        games.append(Game(np.array(traj[gi], dtype=np.int64), np.array(expl[gi]), np.array(greedy[gi]),
-                          r_T, turn if r_T == 1 else 1 - turn))
+        games.append(
+            Game(
+                np.array(traj[gi], dtype=np.int64),
+                np.array(expl[gi]),
+                np.array(greedy[gi]),
+                r_T,
+                turn if r_T == 1 else 1 - turn,
+            )
+        )
     return games
 
 
-def game_targets(model: Sequential, games: list[Game], lam: float, gamma: float, cut: bool
-                 ) -> tuple[np.ndarray, np.ndarray]:
+def game_targets(
+    model: Sequential, games: list[Game], lam: float, gamma: float, cut: bool
+) -> tuple[np.ndarray, np.ndarray]:
     """Stany nieterminalne wszystkich partii i ich λ-zwroty (jedna paczka sieci na wszystkie stany)."""
     all_states = np.concatenate([g.states[:-1] for g in games])
     values = predict_batched(model, encode_indices(all_states))[:, 0]
     out, pos = [], 0
     for g in games:
         T = len(g.states) - 1
-        out.append(lambda_returns(values[pos : pos + T], g.terminal_value, lam, gamma,
-                                  g.explore if cut else None, g.greedy if cut else None))
+        out.append(
+            lambda_returns(
+                values[pos : pos + T],
+                g.terminal_value,
+                lam,
+                gamma,
+                g.explore if cut else None,
+                g.greedy if cut else None,
+            )
+        )
         pos += T
     return all_states, np.concatenate(out)
 
@@ -274,8 +290,14 @@ class TDTrainer:
         dt = time.perf_counter() - t0
         self.seconds += dt
         sheep_wins = sum(gm.winner == ws.SHEEP for gm in games)
-        return {"games": self.games, "play_s": t_play, "train_s": time.perf_counter() - t1, "loss": loss / self.cfg.steps_per_iter,
-                "sheep_win_rate_selfplay": sheep_wins / n, "mean_len": float(np.mean([len(gm.states) - 1 for gm in games]))}
+        return {
+            "games": self.games,
+            "play_s": t_play,
+            "train_s": time.perf_counter() - t1,
+            "loss": loss / self.cfg.steps_per_iter,
+            "sheep_win_rate_selfplay": sheep_wins / n,
+            "mean_len": float(np.mean([len(gm.states) - 1 for gm in games])),
+        }
 
     # --- checkpointy --------------------------------------------------------
 
@@ -286,10 +308,18 @@ class TDTrainer:
                 arrays[f"adam/{name}/{k}"] = v
         arrays["buf_idx"], arrays["buf_g"] = self.buf_idx, self.buf_g
         arrays["visited"] = np.packbits(self.visited)
-        meta = {"cfg": {**self.cfg.__dict__, "hidden": list(self.cfg.hidden)}, "adam_t": self.opt.t,
-                "buf_n": self.buf_n, "buf_pos": self.buf_pos, "games": self.games, "steps": self.steps,
-                "states_seen": self.states_seen, "seconds": self.seconds,
-                "rng": self.rng.bit_generator.state, "model_config": self.model.config()}
+        meta = {
+            "cfg": {**self.cfg.__dict__, "hidden": list(self.cfg.hidden)},
+            "adam_t": self.opt.t,
+            "buf_n": self.buf_n,
+            "buf_pos": self.buf_pos,
+            "games": self.games,
+            "steps": self.steps,
+            "states_seen": self.states_seen,
+            "seconds": self.seconds,
+            "rng": self.rng.bit_generator.state,
+            "model_config": self.model.config(),
+        }
         arrays["meta"] = np.array(json.dumps(meta))
         tmp = Path(str(path) + ".tmp.npz")
         np.savez_compressed(tmp, **arrays)
@@ -314,7 +344,19 @@ class TDTrainer:
             rng = np.random.default_rng()
             rng.bit_generator.state = meta["rng"]
             visited = np.unpackbits(d["visited"])[: ws.N_STATES].astype(bool)
-            tr = cls(cfg, model=model, opt=opt, rng=rng, buf_idx=d["buf_idx"].copy(), buf_g=d["buf_g"].copy(),
-                     buf_n=meta["buf_n"], buf_pos=meta["buf_pos"], games=meta["games"], steps=meta["steps"],
-                     states_seen=meta["states_seen"], seconds=meta["seconds"], visited=visited)
+            tr = cls(
+                cfg,
+                model=model,
+                opt=opt,
+                rng=rng,
+                buf_idx=d["buf_idx"].copy(),
+                buf_g=d["buf_g"].copy(),
+                buf_n=meta["buf_n"],
+                buf_pos=meta["buf_pos"],
+                games=meta["games"],
+                steps=meta["steps"],
+                states_seen=meta["states_seen"],
+                seconds=meta["seconds"],
+                visited=visited,
+            )
         return tr

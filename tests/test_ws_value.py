@@ -22,7 +22,7 @@ def sample(sol):
 def test_encode_vectorized_matches_single(sample):
     X = wv.encode_indices(sample[:300])
     assert X.shape == (300, 65) and X.dtype == np.uint8
-    for row, i in zip(X, sample[:300]):
+    for row, i in zip(X, sample[:300], strict=True):
         s = ws.index_to_state(i)
         np.testing.assert_array_equal(row, wv.encode(s))
         assert row[:32].sum() == 4 and row[32:64].sum() == 1 and row[32 + s.wolf] == 1
@@ -186,7 +186,14 @@ def test_widget_depth_setting(sol):
 def test_widget_rl_opponent(sol):
     from wilk.ws_widget import WolfSheepGame
 
-    game = WolfSheepGame(sol, wv.build_model(seed=0), human=ws.WOLF, first="sheep", opponent="sieć RL",
-                         depth=2, rl_model=wv.build_model(seed=5))
+    game = WolfSheepGame(
+        sol,
+        wv.build_model(seed=0),
+        human=ws.WOLF,
+        first="sheep",
+        opponent="sieć RL",
+        depth=2,
+        rl_model=wv.build_model(seed=5),
+    )
     assert game._ai() is game._rl and game._rl.model is game.rl_model and game.ply == 1
     assert [o for _, o in game.opponent.options] == ["idealny", "sieć", "sieć RL", "losowy"]

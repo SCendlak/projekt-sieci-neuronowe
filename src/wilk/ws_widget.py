@@ -71,17 +71,26 @@ class WolfSheepGame:
         self.net = NetPlayer(model) if model is not None else None
         self.seed = seed
         self.rl_model = rl_model
-        opponents = ["idealny"] + (["sieć"] if self.net else []) + (["sieć RL"] if rl_model is not None else []) + ["losowy"]
+        opponents = (
+            ["idealny"] + (["sieć"] if self.net else []) + (["sieć RL"] if rl_model is not None else []) + ["losowy"]
+        )
 
         self.side = w.ToggleButtons(options=[("Gram owcami", ws.SHEEP), ("Gram wilkiem", ws.WOLF)], value=human)
-        self.start_col = w.Dropdown(options=[(f"wilk startuje z {square_name(ws.square(7, c))}", c)
-                                             for c in ws.WOLF_START_COLUMNS], value=wolf_start,
-                                    layout=w.Layout(width="190px"))
+        self.start_col = w.Dropdown(
+            options=[(f"wilk startuje z {square_name(ws.square(7, c))}", c) for c in ws.WOLF_START_COLUMNS],
+            value=wolf_start,
+            layout=w.Layout(width="190px"),
+        )
         self.first = w.ToggleButtons(options=[("Zaczyna wilk", "wolf"), ("Zaczynają owce", "sheep")], value=first)
-        self.opponent = w.Dropdown(options=[(f"przeciwnik: {o}", o) for o in opponents], value=opponent,
-                                   layout=w.Layout(width="190px"))
-        self.depth = w.Dropdown(options=[(f"przeszukiwanie: {d}", d) for d in (1, 2, 3, 4, 6)], value=depth,
-                                layout=w.Layout(width="160px"), disabled=model is None and rl_model is None)
+        self.opponent = w.Dropdown(
+            options=[(f"przeciwnik: {o}", o) for o in opponents], value=opponent, layout=w.Layout(width="190px")
+        )
+        self.depth = w.Dropdown(
+            options=[(f"przeszukiwanie: {d}", d) for d in (1, 2, 3, 4, 6)],
+            value=depth,
+            layout=w.Layout(width="160px"),
+            disabled=model is None and rl_model is None,
+        )
         self.show_eval = w.Checkbox(value=False, description="Pokaż ocenę", indent=False)
         self.new_button = w.Button(description="Nowa gra", button_style="primary")
         self.status = w.HTML()
@@ -103,8 +112,12 @@ class WolfSheepGame:
                     b.on_click(lambda _b, sq=sq: self.click(sq))
                 row.append(b)
             rows.append(w.HBox(row, layout=w.Layout(grid_gap="0")))
-        rows.append(w.HBox([w.HTML("<div style='width:16px'></div>")] +
-                           [w.HTML(f"<div style='width:44px;text-align:center'>{ch}</div>") for ch in "abcdefgh"]))
+        rows.append(
+            w.HBox(
+                [w.HTML("<div style='width:16px'></div>")]
+                + [w.HTML(f"<div style='width:44px;text-align:center'>{ch}</div>") for ch in "abcdefgh"]
+            )
+        )
         board = w.VBox(rows, layout=w.Layout(grid_gap="0"))
 
         for ctrl in (self.side, self.start_col, self.first, self.opponent, self.depth):
@@ -112,10 +125,20 @@ class WolfSheepGame:
         self.show_eval.observe(lambda _c: self._refresh(), names="value")
         self.new_button.on_click(lambda _b: self.new_game())
 
-        settings = w.VBox([w.HBox([self.side, self.first]),
-                           w.HBox([self.start_col, self.opponent, self.depth, self.show_eval, self.new_button])])
-        self.widget = w.VBox([settings, w.HBox([board, w.VBox([self.status, self.eval_box],
-                                                               layout=w.Layout(margin="0 0 0 16px", width="380px"))])])
+        settings = w.VBox(
+            [
+                w.HBox([self.side, self.first]),
+                w.HBox([self.start_col, self.opponent, self.depth, self.show_eval, self.new_button]),
+            ]
+        )
+        self.widget = w.VBox(
+            [
+                settings,
+                w.HBox(
+                    [board, w.VBox([self.status, self.eval_box], layout=w.Layout(margin="0 0 0 16px", width="380px"))]
+                ),
+            ]
+        )
         self.new_game()
 
     # --- logika partii ------------------------------------------------------
@@ -227,13 +250,18 @@ class WolfSheepGame:
                 head += f", ocena sieci {self.net.value(self.state):+.2f}"
             rows = []
             net_scores = self._search.move_scores(self.state) if self._search else {}
-            for m, val, plies in sorted(self.sol.move_table(self.state), key=lambda t: (-t[1], t[2] if t[1] == 1 else -t[2])):
+            for m, val, plies in sorted(
+                self.sol.move_table(self.state), key=lambda t: (-t[1], t[2] if t[1] == 1 else -t[2])
+            ):
                 true = f"{'wygrywa' if val == 1 else 'przegrywa'} w {plies}"
                 net = f"{net_scores[m]:+.2f}" if m in net_scores else "–"
                 style = " style='color:#b03a2e'" if val == -1 and v == 1 else ""
                 rows.append(f"<tr{style}><td>{move_name(m)}</td><td>{net}</td><td>{true}</td></tr>")
-            parts.append(f"<p>{head}</p><table><tr><th>ruch</th><th>sieć (d={self.depth.value})</th><th>solver</th></tr>{''.join(rows)}</table>"
-                         "<p style='font-size:90%'>Na czerwono ruchy, które oddają wygraną.</p>")
+            parts.append(
+                f"<p>{head}</p><table><tr><th>ruch</th><th>sieć (d={self.depth.value})</th><th>solver</th></tr>"
+                f"{''.join(rows)}</table>"
+                "<p style='font-size:90%'>Na czerwono ruchy, które oddają wygraną.</p>"
+            )
         if ws.is_terminal(self.state):
             if self.mistakes:
                 items = "".join(f"<li>półruch {p + 1}: {move_name(m)}</li>" for p, _, m in self.mistakes)

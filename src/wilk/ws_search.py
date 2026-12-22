@@ -82,8 +82,9 @@ def _search_chunk(model: Sequential, roots: np.ndarray, depth: int) -> tuple[np.
     return scores, child, valid
 
 
-def search_scores(model: Sequential, roots: np.ndarray, depth: int, max_leaves: int = 400_000
-                  ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def search_scores(
+    model: Sequential, roots: np.ndarray, depth: int, max_leaves: int = 400_000
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Oceny ruchów w korzeniach po przeszukaniu na głębokość ``depth`` (≥ 1).
 
     Returns:

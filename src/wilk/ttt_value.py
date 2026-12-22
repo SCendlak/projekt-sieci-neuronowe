@@ -97,8 +97,17 @@ def train(
     model = build_model(seed)
     t0 = time.perf_counter()
     history = fit(
-        model, X, y, MSE(), Adam(lr=lr), epochs=epochs, batch_size=batch_size,
-        X_val=X_val, y_val=y_val, seed=seed + 1, verbose=verbose,
+        model,
+        X,
+        y,
+        MSE(),
+        Adam(lr=lr),
+        epochs=epochs,
+        batch_size=batch_size,
+        X_val=X_val,
+        y_val=y_val,
+        seed=seed + 1,
+        verbose=verbose,
     )
     return model, history, time.perf_counter() - t0
 
@@ -145,7 +154,7 @@ class NetPlayer:
                 pending.append((m, child))
         if pending:
             v = self.model.predict(ttt.encode_many([c for _, c in pending]))[:, 0]
-            for (m, _), val in zip(pending, v):
+            for (m, _), val in zip(pending, v, strict=True):
                 scores[m] = -float(val)
         scores = dict(sorted(scores.items()))
         self.cache[state] = scores
@@ -257,9 +266,7 @@ def vs_minimax_all_lines(
     return result
 
 
-def vs_minimax_all_starts(
-    player: Player, best_moves: dict[ttt.State, frozenset[int]]
-) -> dict[str, Counter]:
+def vs_minimax_all_starts(player: Player, best_moves: dict[ttt.State, frozenset[int]]) -> dict[str, Counter]:
     """Wszystkie warianty startu przeciw minimaxowi.
 
     * ``"jako X, własny 1. ruch"`` – gracz otwiera sam;

@@ -27,10 +27,7 @@ class TicTacToeGame:
 
     def __init__(self, ai_player: Callable[[ttt.State], int], human_side: int = ttt.X) -> None:
         self.ai = ai_player
-        self.cells = [
-            w.Button(description="", layout=w.Layout(width="64px", height="64px"))
-            for _ in range(9)
-        ]
+        self.cells = [w.Button(description="", layout=w.Layout(width="64px", height="64px")) for _ in range(9)]
         for i, b in enumerate(self.cells):
             b.style.font_weight = "bold"
             b.on_click(lambda _b, i=i: self.click(i))
@@ -75,7 +72,7 @@ class TicTacToeGame:
     def _refresh(self) -> None:
         board, player = self.state
         over = ttt.is_terminal(self.state)
-        for b, s in zip(self.cells, board):
+        for b, s in zip(self.cells, board, strict=True):
             b.description = "" if s == ttt.EMPTY else ttt.SYMBOLS[s]
             b.disabled = over or s != ttt.EMPTY
             b.button_style = {ttt.X: "info", ttt.O: "warning"}.get(s, "")

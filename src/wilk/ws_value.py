@@ -105,7 +105,9 @@ def dataset_indices(sol: Solution) -> np.ndarray:
     return np.flatnonzero(sol.reachable_mask & ~sol.terminal_mask)
 
 
-def make_split(sol: Solution, seed: int = 0, fractions: tuple[float, float, float] = (0.8, 0.1, 0.1)) -> dict[str, np.ndarray]:
+def make_split(
+    sol: Solution, seed: int = 0, fractions: tuple[float, float, float] = (0.8, 0.1, 0.1)
+) -> dict[str, np.ndarray]:
     """Losowy podział stanów na ``train``/``val``/``test`` (domyślnie 80/10/10)."""
     idx = dataset_indices(sol)
     perm = np.random.default_rng(seed).permutation(idx)
@@ -326,7 +328,7 @@ def position_metrics(model: Sequential, sol: Solution, idx: np.ndarray, decision
     ok = np.sign(pred) == v
 
     ch = chosen_children(model, idx)
-    child_val = -sol.value[ch]          # wartość ruchu z perspektywy strony na ruchu
+    child_val = -sol.value[ch]  # wartość ruchu z perspektywy strony na ruchu
     child_d = 1 + sol.depth[ch].astype(int)
     winning = v == 1
     kept = winning & (child_val == 1)
@@ -366,8 +368,17 @@ def random_position_metrics(sol: Solution, idx: np.ndarray, decision: np.ndarray
     child, valid, _, _ = children(idx)
     good = valid & (sol.value[child] == -1)
     frac = good.sum(axis=1) / valid.sum(axis=1)
-    out = {k: 0.5 for k in ("sign_acc", "sign_acc_wolf_to_move", "sign_acc_sheep_to_move",
-                            "sign_acc_winner_wolf", "sign_acc_winner_sheep", "sign_acc_balanced")}
+    out = {
+        k: 0.5
+        for k in (
+            "sign_acc",
+            "sign_acc_wolf_to_move",
+            "sign_acc_sheep_to_move",
+            "sign_acc_winner_wolf",
+            "sign_acc_winner_sheep",
+            "sign_acc_balanced",
+        )
+    }
     for side, name in ((ws.WOLF, "wolf"), (ws.SHEEP, "sheep")):
         m = (v == 1) & (turn == side)
         out[f"keep_win_{name}"] = float(frac[m].mean())
@@ -396,9 +407,7 @@ class NetPlayer:
         if i not in self.cache:
             scores, _, valid = move_scores(self.model, np.array([i]))
             _, _, src, dst = children(np.array([i]))
-            self.cache[i] = {
-                (int(src[0, j]), int(dst[0, j])): float(scores[0, j]) for j in np.flatnonzero(valid[0])
-            }
+            self.cache[i] = {(int(src[0, j]), int(dst[0, j])): float(scores[0, j]) for j in np.flatnonzero(valid[0])}
         return self.cache[i]
 
     def value(self, state: ws.State) -> float:
@@ -478,5 +487,9 @@ def match(wolf: Player, sheep: Player, n_games: int) -> dict:
         w, game = play(wolf, sheep, starts[g % len(starts)])
         sheep_wins += w == ws.SHEEP
         lengths.append(len(game) - 1)
-    return {"games": n_games, "sheep_wins": int(sheep_wins), "wolf_wins": int(n_games - sheep_wins),
-            "mean_length": float(np.mean(lengths))}
+    return {
+        "games": n_games,
+        "sheep_wins": int(sheep_wins),
+        "wolf_wins": int(n_games - sheep_wins),
+        "mean_length": float(np.mean(lengths)),
+    }

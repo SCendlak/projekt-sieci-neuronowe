@@ -43,6 +43,7 @@ Osiągalność liczymy w przód, poziomami od 0 w górę, w odwrotnej kolejnośc
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,13 +52,12 @@ import numpy as np
 
 from . import wolfsheep as ws
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+#: Katalog wyników: zmienna środowiskowa ``WILK_DATA`` albo ``data/`` w katalogu projektu.
+DATA_DIR = Path(os.environ.get("WILK_DATA", Path(__file__).resolve().parents[2] / "data"))
 SOLUTION_PATH = DATA_DIR / "wo_solution.npz"
 
 START_BITS = {
-    (col, first): i + 4 * z
-    for z, first in enumerate(("wolf", "sheep"))
-    for i, col in enumerate(ws.WOLF_START_COLUMNS)
+    (col, first): i + 4 * z for z, first in enumerate(("wolf", "sheep")) for i, col in enumerate(ws.WOLF_START_COLUMNS)
 }
 
 _W = np.arange(ws.N_SQUARES)

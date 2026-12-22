@@ -1,7 +1,6 @@
 """Testy TD(λ): λ-zwroty policzone ręcznie, self-play, checkpointy."""
 
 import numpy as np
-import pytest
 
 from wilk import wolfsheep as ws
 from wilk import ws_td as td
@@ -41,8 +40,9 @@ def test_terminal_value_from_rules():
     # Wilk na wierszu 1, idzie na wiersz 0: po ruchu owce są na ruchu i przegrały.
     sheep = sum(1 << ws.square(*p) for p in [(3, 1), (3, 3), (3, 5), (3, 7)])
     start = ws.State(sheep, ws.square(1, 3), ws.WOLF)
-    games = td.self_play(wv.build_model(seed=0), 1, eps=0.0, rng=np.random.default_rng(0),
-                         starts=np.array([ws.state_index(start)]))
+    games = td.self_play(
+        wv.build_model(seed=0), 1, eps=0.0, rng=np.random.default_rng(0), starts=np.array([ws.state_index(start)])
+    )
     g = games[0]
     assert len(g.states) == 2 and g.terminal_value == -1 and g.winner == ws.WOLF
     _, G = td.game_targets(wv.build_model(seed=0), games, lam=0.7, gamma=0.98, cut=True)
@@ -55,7 +55,7 @@ def test_self_play_smoke():
     assert len(games) == 20
     for g in games:
         states = [ws.index_to_state(i) for i in g.states]
-        for a, b in zip(states, states[1:]):
+        for a, b in zip(states, states[1:], strict=False):
             assert b in {ws.apply(a, m) for m in ws.legal_moves(a)}
         assert ws.is_terminal(states[-1]) and not any(ws.is_terminal(s) for s in states[:-1])
         assert g.winner == ws.winner(states[-1])
