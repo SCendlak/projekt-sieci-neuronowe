@@ -542,7 +542,7 @@ class Sequential:
 
     def __repr__(self) -> str:
         inner = ",\n  ".join(repr(layer) for layer in self.layers)
-        return f"Sequential(\n  {inner}\n)  # {self.n_params()} parametrów"
+        return f"Sequential(\n  {inner}\n)  # liczba parametrów: {self.n_params()}"
 
 
 # ---------------------------------------------------------------------------
