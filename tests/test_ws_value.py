@@ -197,3 +197,21 @@ def test_widget_rl_opponent(sol):
     )
     assert game._ai() is game._rl and game._rl.model is game.rl_model and game.ply == 1
     assert [o for _, o in game.opponent.options] == ["idealny", "sieć", "sieć RL", "losowy"]
+
+
+def test_widget_from_final(sol, tmp_path):
+    import json
+
+    from wilk.ws_widget import WolfSheepGame
+
+    wv.build_model(seed=1).save(tmp_path / "sup.npz")
+    wv.build_model(seed=2).save(tmp_path / "rl.npz")
+    players = {
+        "zwycięzca": {"name": "RL", "kind": "RL", "file": "rl.npz", "depth": 2},
+        "najlepszy nadzorowany": {"name": "S", "kind": "nadzorowany", "file": "sup.npz", "depth": 3},
+        "najlepszy RL": {"name": "RL", "kind": "RL", "file": "rl.npz", "depth": 2},
+    }
+    (tmp_path / "final_player.json").write_text(json.dumps(players))
+    game = WolfSheepGame.from_final(sol, data_dir=tmp_path, first="sheep")
+    assert game.opponent.value == "sieć RL" and game.depth.value == 2 and game.ply == 1
+    assert game.rl_model is not None and game.model is not None

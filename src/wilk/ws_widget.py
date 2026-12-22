@@ -13,12 +13,14 @@ podświetlone pole docelowe. Pola opisujemy jak w szachach: kolumny a–h
 from __future__ import annotations
 
 import html
+import json
+from pathlib import Path
 
 import ipywidgets as w
 
 from . import wolfsheep as ws
 from .nn import Sequential
-from .wolfsheep_solve import Solution
+from .wolfsheep_solve import DATA_DIR, Solution
 from .ws_search import SearchPlayer
 from .ws_value import IdealPlayer, NetPlayer, RandomPlayer
 
@@ -140,6 +142,27 @@ class WolfSheepGame:
             ]
         )
         self.new_game()
+
+    @classmethod
+    def from_final(cls, sol: Solution, human: int = ws.WOLF, data_dir: Path = DATA_DIR, **kwargs) -> WolfSheepGame:
+        """Gra z finalnym graczem z ``data/final_player.json`` (``scripts/select_player.py``) jako przeciwnikiem.
+
+        Wczytuje najlepszą sieć nadzorowaną (przeciwnik „sieć”) i najlepszą RL („sieć RL”),
+        a jako domyślnego przeciwnika i głębokość przeszukiwania ustawia zwycięzcę wyboru.
+        """
+        players = json.loads((Path(data_dir) / "final_player.json").read_text())
+        winner = players["zwycięzca"]
+
+        def load(role: str) -> Sequential | None:
+            entry = players.get(role)
+            path = Path(data_dir) / entry["file"] if entry else None
+            return Sequential.from_file(path) if path and path.exists() else None
+
+        model, rl_model = load("najlepszy nadzorowany"), load("najlepszy RL")
+        opponent = "sieć RL" if winner["kind"] == "RL" and rl_model is not None else "sieć"
+        kwargs.setdefault("opponent", opponent)
+        kwargs.setdefault("depth", winner["depth"])
+        return cls(sol, model, human=human, rl_model=rl_model, **kwargs)
 
     # --- logika partii ------------------------------------------------------
 
