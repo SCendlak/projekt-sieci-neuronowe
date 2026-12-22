@@ -37,6 +37,7 @@ ignore = ["E731"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/wilk/tictactoe.py" = ["E741"]  # O to symbol gracza w kółku i krzyżyku
+"scripts/make_report.py" = ["E501"]  # szablon tekstu: długie akapity markdown
 
 [tool.ruff.lint.isort]
 known-first-party = ["wilk", "verify_search"]
