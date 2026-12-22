@@ -233,11 +233,12 @@ export class TreeView {
 
   // --- widok -----------------------------------------------------------------------
 
-  async open() {
+  /** Otwiera drzewo; rootState (np. z edytora pozycji) zastępuje ścieżkę bieżącej partii. */
+  async open(rootState = null) {
     this.active = true;
     this.root.classList.remove('hidden');
     if (!this.loaded) await this.load();
-    const game = this.hooks.gameStates().map(stateIndex);
+    const game = rootState ? [stateIndex(rootState)] : this.hooks.gameStates().map(stateIndex);
     this.gamePath = game.length ? game : [this.meta.default_start];
     this.path = [...this.gamePath];
     this.side = this.hooks.netSide();

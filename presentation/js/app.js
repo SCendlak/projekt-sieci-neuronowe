@@ -11,6 +11,7 @@ import { runSelftest } from './selftest.js';
 import { GraphView } from './graph.js';
 import { TreeView } from './tree.js';
 import { Tour } from './tour.js';
+import { PositionEditor, decodePos } from './editor.js';
 import { NetViz, fmt } from './viz.js';
 
 const $ = (id) => document.getElementById(id);
@@ -441,6 +442,7 @@ function startGame(opts = {}) {
     const opp = opts.opponent ?? $('opt-opponent').value;
     app.players = opts.side === WOLF ? { [WOLF]: 'human', [SHEEP]: opp } : { [WOLF]: opp, [SHEEP]: 'human' };
   }
+  app.startState = opts.state ?? null; // pozycja z edytora albo drzewa (powtórka partii zaczyna od niej)
   app.state = opts.state ?? initialState(app.startCol, app.first);
   app.seen.add(stateIndex(app.state));
   app.phase = 'play';
@@ -673,6 +675,34 @@ function netSide() {
   return SHEEP;
 }
 
+// --- edytor pozycji -----------------------------------------------------------------
+
+function openEditor(state) {
+  if (app.tour.active) app.tour.close();
+  if (app.tree.active) closeTree();
+  if (app.graph.active) closeGraph();
+  setDemo(false);
+  app.gameId++; // zatrzymuje autogrę w tle
+  $('start').classList.add('hidden');
+  $('end').classList.add('hidden');
+  app.editor.open(state ?? app.state ?? undefined);
+  caption('Edytor pozycji: ustaw wilka i owce, sprawdź, czy sieć zna taką pozycję, i zagraj.');
+}
+
+function closeEditor() {
+  app.editor.close();
+  if (app.phase === 'start' || app.phase === 'end') showStart();
+}
+
+function openTreeAt(state) {
+  app.editor.close();
+  if (app.tour.active) app.tour.close();
+  if (app.graph.active) closeGraph();
+  app.phase = 'start'; // drzewo pokazuje pozycję z edytora, a nie ścieżkę ostatniej partii
+  app.tree.open(state).then(updateTabs);
+  updateTabs();
+}
+
 function playFrom(state, side) {
   closeTree();
   startGame({ mode: 'human', side, state });
@@ -722,8 +752,10 @@ function bindControls() {
   $('play-wolf').addEventListener('click', () => startGame({ mode: 'human', side: WOLF }));
   $('play-sheep').addEventListener('click', () => startGame({ mode: 'human', side: SHEEP }));
   $('play-ai').addEventListener('click', () => { setDemo($('opt-demo').checked); startGame({ mode: 'aivai' }); });
+  $('play-custom').addEventListener('click', () => openEditor(initialState(Number($('opt-col').value), $('opt-first').value)));
   $('again').addEventListener('click', () => (app.mode === 'aivai'
-    ? startGame({ mode: 'aivai', wolf: app.players[WOLF], sheep: app.players[SHEEP], col: app.startCol, first: app.first })
+    ? startGame({ mode: 'aivai', wolf: app.players[WOLF], sheep: app.players[SHEEP], col: app.startCol, first: app.first,
+      state: app.startState ?? undefined })
     : showStart()));
   $('btn-new').addEventListener('click', showStart);
   $('speed').addEventListener('change', (e) => { app.anim.speed = Number(e.target.value); });
@@ -762,6 +794,11 @@ function bindControls() {
       if (e.key === 'Escape') { toggleHelp(false); toggleMenu(false); }
       return;
     }
+    if (app.editor.active) {
+      if (e.key === 'Escape') closeEditor();
+      else if (k === 'f') fullscreen();
+      return;
+    }
     if (app.tree.active) {
       if (k === 'f') fullscreen();
       else if (k === 'g') toggleGraph();
@@ -797,6 +834,7 @@ function bindControls() {
     else if (k === 'i') $('btn-ideal').click();
     else if (k === 'r') app.viz.resetView();
     else if (k === 'n') showStart();
+    else if (k === 'e') openEditor();
     else if (k === '+' || k === '=') setSpeed(app.anim.speed + 1);
     else if (k === '-') setSpeed(app.anim.speed - 1);
   });
@@ -853,10 +891,21 @@ async function main() {
     playFrom,
     close: closeTree,
   });
+  app.editor = new PositionEditor({
+    solver: () => app.solver,
+    play: (s, side) => { app.editor.close(); startGame({ mode: 'human', side, state: s }); },
+    playAI: (s) => { app.editor.close(); setDemo(false); startGame({ mode: 'aivai', state: s }); },
+    openTree: openTreeAt,
+    close: closeEditor,
+  });
   bindControls();
   renderArch();
   $('loading').classList.add('hidden');
   if (params.has('demo')) toggleDemo();
+  if (params.has('pos')) {
+    const s = decodePos(params.get('pos'));
+    if (s) openEditor(s);
+  }
   if (params.has('test')) {
     window.__app = {
       start: (side, opts = {}) => startGame({ mode: 'human', side, ...opts }),
@@ -875,6 +924,7 @@ async function main() {
         view: () => app.tree, fps: (ms) => app.tree.fps(ms),
       },
       menu: toggleMenu, help: toggleHelp, index: stateIndex,
+      editor: { open: openEditor, view: () => app.editor, close: closeEditor },
       tour: { open: openTour, next: () => app.tour.next(), prev: () => app.tour.prev(), close: () => app.tour.close(),
         step: () => app.tour.i, count: () => app.tour.steps.length, active: () => app.tour.active },
     };

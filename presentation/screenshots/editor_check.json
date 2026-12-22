@@ -1,0 +1,66 @@
+[
+ {
+  "browser": "chromium",
+  "errors": [],
+  "pos_from_url": {
+   "sheep": 15,
+   "wolf": 18,
+   "turn": 1
+  },
+  "status_e5": "✔ Pozycja legalna, ruch: owce (7 możliwych ruchów).\n\nPrzy idealnej grze obu stron wygrywają owce w 43 półruchach.\n\nnieosiągalna ze startów: nowa dla obu sieci\nsieć RL jej nie widziała\npoza danymi sieci nadzorowanej",
+  "unreachable_tag": true,
+  "gen_table": "Na pozycjach takich jak ta (nieosiągalne ze standardowych startów, owce na ruchu i wygrywa) sieć utrzymuje wygraną w:\n\n\tbez przeszukiwania\tz przeszukiwaniem (3)\nsieć RL\t95,3%\t98,3%\nsieć nadzorowana\t99,1%\t99,7%",
+  "random_wolf_legal": true,
+  "random_unreach_legal": true,
+  "random_unreach_tag": true,
+  "random_unseen_legal": true,
+  "random_unseen_tag": true,
+  "terminal_disabled": true,
+  "terminal_status": "✖ Pozycja nie nadaje się do gry: to pozycja końcowa (wilk już stoi na dolnym wierszu).",
+  "example_state": {
+   "sheep": 15,
+   "wolf": 18,
+   "turn": 1
+  },
+  "example_game_end": "Wygrał wilk (sieć RL)",
+  "game_from_editor_start_ok": true,
+  "tour_steps_from_editor": 11,
+  "tour_last_step": 10,
+  "tree_focus_ok": true,
+  "tree_children": 36,
+  "tree_depth_after_right": 2,
+  "pos_roundtrip": true
+ },
+ {
+  "browser": "firefox",
+  "errors": [],
+  "pos_from_url": {
+   "sheep": 15,
+   "wolf": 18,
+   "turn": 1
+  },
+  "status_e5": "✔ Pozycja legalna, ruch: owce (7 możliwych ruchów).\n\nPrzy idealnej grze obu stron wygrywają owce w 43 półruchach.\n\nnieosiągalna ze startów: nowa dla obu sieci\nsieć RL jej nie widziała\npoza danymi sieci nadzorowanej",
+  "unreachable_tag": true,
+  "gen_table": "Na pozycjach takich jak ta (nieosiągalne ze standardowych startów, owce na ruchu i wygrywa) sieć utrzymuje wygraną w:\n\n\tbez przeszukiwania\tz przeszukiwaniem (3)\nsieć RL\t95,3%\t98,3%\nsieć nadzorowana\t99,1%\t99,7%",
+  "random_wolf_legal": true,
+  "random_unreach_legal": true,
+  "random_unreach_tag": true,
+  "random_unseen_legal": true,
+  "random_unseen_tag": true,
+  "terminal_disabled": true,
+  "terminal_status": "✖ Pozycja nie nadaje się do gry: to pozycja końcowa (wilk już stoi na dolnym wierszu).",
+  "example_state": {
+   "sheep": 15,
+   "wolf": 18,
+   "turn": 1
+  },
+  "example_game_end": "Wygrał wilk (sieć RL)",
+  "game_from_editor_start_ok": true,
+  "tour_steps_from_editor": 11,
+  "tour_last_step": 10,
+  "tree_focus_ok": true,
+  "tree_children": 36,
+  "tree_depth_after_right": 2,
+  "pos_roundtrip": true
+ }
+]

@@ -24,6 +24,8 @@ KEEP = [
     "tree_blad.png",
     "graph_A_przeglad.png",
     "graph_C_siec.png",
+    "editor.png",
+    "tree_editor.png",
 ]
 
 
