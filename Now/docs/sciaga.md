@@ -38,13 +38,13 @@
 3. **Dane i podział.** Wszystkie pozycje z wartościami z solvera dzielimy 80/10/10. W 93% pozycji wygrywa wilk, więc sama dokładność jest myląca.
 4. **Pierwsze uczenie.** Sieć uczona na samym znaku wyniku przegrywa wszystkie 1000 partii. Cel z odległością do końca i waga ×30 dla pozycji decyzyjnych zmniejszają to do 78.
 5. **Optymalizacja.** Adam wygrał z SGD i momentum, a dłuższe uczenie z harmonogramem kroku dało 28 przegranych.
-6. **Kontrola przeuczenia.** Trening i test dają prawie te same wyniki, a przy 1% danych przeuczenie widać wyraźnie, więc metoda działa. L2 i dropout tylko pogarszały wynik, więc λ = 0.
+6. **Kontrola przeuczenia.** Trening i test dają prawie te same wyniki; przy 1% danych przeuczenie widać wyraźnie, więc metoda je wykrywa. L2 i dropout tylko pogarszały wynik, stąd λ = 0.
 7. **Ensemble.** Średnia z trzech sieci przegrywa 4 na 1000.
 8. **Konwolucje.** CNN o podobnej liczbie wag po douczeniu łagodniejszym harmonogramem przegrywa 7 na 1000. Harmonogram okazał się ważniejszy niż architektura.
 9. **Reprezentacje.** Warstwa ukryta sieci dobrze opisuje, kto wygrywa; autoenkoder odtwarza pozycję, ale nie zna wartości. Wstępne uczenie autoenkoderem nie pomogło.
 10. **Markow i Bellman.** Losowa gra to łańcuch Markowa (owce wygrywają w ok. 10% losowych partii). Równanie Bellmana odtwarza rozwiązanie gry w 100%.
 11. **Self-play bez solvera.** Sieć grała sama ze sobą 1,5 mln partii na każdą wartość λ i ziarno. λ wybraliśmy na walidacji według przegranych partii: λ = 0,4.
-12. **Porównanie.** Sieć z self-play gorzej ocenia losowe pozycje (94,6% wobec 99,9%), ale gra bezbłędnie: 0 przegranych na 1000, także z nieznanych startów radzi sobie lepiej. Jest graczem finalnym.
+12. **Porównanie.** Sieć z self-play gorzej ocenia losowe pozycje (94,6% wobec 99,9%), ale gra bezbłędnie (0 przegranych na 1000) i lepiej radzi sobie z nieznanymi startami. Jest graczem finalnym.
 13. **Przeszukiwanie.** Patrzenie 3 półruchy naprzód sprowadza do zera także sieć nadzorowaną, a 2 półruchy ją psują, bo wtedy ocenia pozycje, które zna słabiej.
 14. **Prezentacja.** Wagi z PyTorcha działają w przeglądarce (JavaScript, test zgodności na 1959 pozycjach), a notebook 00 pokazuje wyniki i pozwala zagrać.
 
