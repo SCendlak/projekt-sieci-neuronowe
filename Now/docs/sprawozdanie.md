@@ -181,7 +181,7 @@ $$G_t^\lambda = \gamma\Bigl[(1 - \lambda)\bigl(-V(s_{t+1})\bigr) + \lambda\bigl(
 
 Dla λ = 0 to cel TD(0), dla λ = 1 wynik partii (Monte Carlo). Ustawienia: γ = 0,98, eksploracja ε od 0,2 do 0,02, ucięcie zwrotu po ruchu eksploracyjnym, bufor 200 tys. pozycji, Adam, 1,5 mln partii na przebieg, ta sama architektura co sieć nadzorowana.
 
-**Wybór λ.** Siatka λ ∈ {0; 0,4; 0,7; 0,9; 1} na trzech ziarnach, 14 z 15 przebiegów: trzeci przebieg λ = 1 dwukrotnie przerwał brak pamięci RAM. Nie zmienia to wyboru, bo dwa gotowe ziarna λ = 1 przegrały 10 i 29 partii. Walidacja: utrzymanie wygranej w pozycjach decyzyjnych na pełnym zbiorze walidacyjnym i 400 partii z idealnym wilkiem (ziarno wilka inne niż w teście). Reguła: najpierw najmniej przegranych partii, przy remisie wyższe keep_win decyzyjne. Kolejność kryteriów ustaliliśmy po obejrzeniu wyników walidacyjnych; test został nietknięty.
+**Wybór λ.** Siatka λ ∈ {0; 0,4; 0,7; 0,9; 1} na trzech ziarnach, 14 z 15 przebiegów: trzeci przebieg λ = 1 dwukrotnie przerwał brak pamięci RAM. Nie zmienia to wyboru, bo dwa gotowe ziarna λ = 1 przegrały 10 i 29 partii. Walidacja: utrzymanie wygranej w pozycjach decyzyjnych na pełnym zbiorze walidacyjnym i 400 partii z idealnym wilkiem (ziarno wilka inne niż w teście). Reguła: najpierw najmniej przegranych partii, przy remisie wyższe keep_win decyzyjne. Kolejność kryteriów ustaliliśmy po obejrzeniu wyników walidacyjnych; test pozostał nietknięty.
 
 | λ | ziarna | keep_win dec (średnia) | przegrane na 400 (kolejne ziarna) |
 |---|---|---|---|
@@ -226,7 +226,7 @@ Przeszukiwanie na 2 półruchy psuje sieć nadzorowaną (208 przegranych). Przy 
 3. Przy pełnych danych sieć nie jest przeuczona; regularyzacja nie pomaga, pomaga dłuższe uczenie i ensemble.
 4. Sieć konwolucyjna po douczeniu gra lepiej od pojedynczego MLP, choć jej założenia (padding, pooling) nie pasują w pełni do małej planszy z ważnymi krawędziami. Harmonogram kroku uczenia okazał się ważniejszy niż wybór architektury.
 5. Uczenie wstępne autoenkoderem nie pomaga, gdy etykiety są darmowe.
-6. Uczenie ze wzmocnieniem bez solvera gra lepiej od nadzorowanego (0 wobec 4 przegranych na 1000), mimo gorszych ocen losowych pozycji. Gracza trzeba wybierać na partiach, a nie na miarach pozycyjnych.
+6. Uczenie ze wzmocnieniem bez solvera gra lepiej od nadzorowanego (0 wobec 4 przegranych na 1000), mimo gorszych ocen losowych pozycji. Gracza trzeba więc wybierać na partiach, bo miary pozycyjne wskazywały gorszego.
 7. Głębsze przeszukiwanie nie zawsze pomaga: parzysta głębokość wystawia na liście pozycje, które sieć ocenia słabiej.
 
 **Ograniczenia.** Jedna mała gra z pełnym rozwiązaniem; wnioski o rozkładzie danych mogą zależeć od asymetrii gry. Część konfiguracji ma jeden przebieg. Różnice rzędu pojedynczych partii na tysiąc mieszczą się w szumie (pokazują to przedziały Wilsona). Ocena gry korzysta z solvera jako sędziego, czego w grze bez rozwiązania nie dałoby się zrobić.
