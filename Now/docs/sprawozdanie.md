@@ -5,7 +5,7 @@
 **Przedmiot i prowadzący:** [DO UZUPEŁNIENIA]
 **Data:** [DO UZUPEŁNIENIA]
 
-> Wszystkie liczby pochodzą z plików JSON w katalogu `data/`, zapisanych przez notebooki i skrypty. Fragmenty oznaczone **[WSTĘPNE]** opierają się na niepełnej siatce przebiegów TD(λ) i zostaną zastąpione wynikami oceny końcowej.
+> Wszystkie liczby pochodzą z plików JSON w katalogu `data/`, zapisanych przez notebooki i skrypty.
 
 ## Streszczenie
 
@@ -19,7 +19,7 @@ Najważniejsze wyniki:
 * Sieć nie jest przeuczona: miary na treningu i teście różnią się o ułamki punktu procentowego, a 97,2% pozycji testowych ma dziecko w zbiorze treningowym. Regularyzacja L2 i dropout tylko pogarszały wynik, więc wybraliśmy λ = 0 i dropout 0, a rozstrzygnęły to trzy ziarna i próg na rozrzut.
 * Dłuższy trening z harmonogramem kroku i ensemble trzech sieci zmniejszyły liczbę przegranych z 83 do 4 na 1000 partii (przedział Wilsona 0,16% do 1,0%).
 * Sieć konwolucyjna o podobnej liczbie parametrów była w pierwszej wersji niedouczona (73 przegrane na 1000). Po douczeniu z łagodniejszym harmonogramem kroku przegrywa 7 na 1000, mniej niż pojedyncza sieć w pełni połączona (28).
-* Uczenie ze wzmocnieniem (TD(λ) przez self-play, bez solvera) daje gorsze oceny losowych pozycji niż uczenie nadzorowane, ale dla λ = 0,4 i 0,7 nie przegrało ani jednej partii z idealnym wilkiem w ocenie walidacyjnej **[WSTĘPNE]**.
+* Uczenie ze wzmocnieniem (TD(λ) przez self-play, bez solvera) daje gorsze oceny losowych pozycji niż uczenie nadzorowane, ale gra lepiej: sieć λ = 0,4 nie przegrała żadnej z 1000 partii z idealnym wilkiem, także bez przeszukiwania, i lepiej radzi sobie z nieznanymi startami (10 wobec 97 przegranych na 2400).
 
 ## 1. Wstęp i cel
 
@@ -181,23 +181,41 @@ $$G_t^\lambda = \gamma\Bigl[(1 - \lambda)\bigl(-V(s_{t+1})\bigr) + \lambda\bigl(
 
 Dla λ = 0 to cel TD(0), dla λ = 1 wynik partii (Monte Carlo). Ustawienia: γ = 0,98, eksploracja ε od 0,2 do 0,02, ucięcie zwrotu po ruchu eksploracyjnym, bufor 200 tys. pozycji, Adam, 1,5 mln partii na przebieg, ta sama architektura co sieć nadzorowana.
 
-**Wybór λ.** Siatka λ ∈ {0; 0,4; 0,7; 0,9; 1} na trzech ziarnach. **[WSTĘPNE: 12 z 15 przebiegów, brak ziarna 2 dla λ = 0,7, 0,9 i 1.]** Walidacja: keep_win decyzyjne na 20 tys. pozycji walidacyjnych i 400 partii z idealnym wilkiem.
+**Wybór λ.** Siatka λ ∈ {0; 0,4; 0,7; 0,9; 1} na trzech ziarnach, 14 z 15 przebiegów: trzeci przebieg λ = 1 dwukrotnie przerwał brak pamięci RAM. Nie zmienia to wyboru, bo dwa gotowe ziarna λ = 1 przegrały 10 i 29 partii. Walidacja: utrzymanie wygranej w pozycjach decyzyjnych na pełnym zbiorze walidacyjnym i 400 partii z idealnym wilkiem (ziarno wilka inne niż w teście). Reguła: najpierw najmniej przegranych partii, przy remisie wyższe keep_win decyzyjne. Kolejność kryteriów ustaliliśmy po obejrzeniu wyników walidacyjnych; test został nietknięty.
 
-| λ | ziarna | keep_win dec (średnia) | przegrane w partiach (na 400, kolejne ziarna) |
+| λ | ziarna | keep_win dec (średnia) | przegrane na 400 (kolejne ziarna) |
 |---|---|---|---|
 | 0 | 3 | 93,7% | 0, 2, 12 |
 | 0,4 | 3 | 95,5% | 0, 0, 0 |
-| 0,7 | 2 | 96,4% | 0, 0 |
-| 0,9 | 2 | 96,6% | 39, 3 |
+| 0,7 | 3 | 96,8% | 0, 0, 1 |
+| 0,9 | 3 | 96,7% | 39, 3, 4 |
 | 1 | 2 | 96,6% | 10, 29 |
 
-Miara pozycyjna rośnie z λ, ale partie przegrywają tylko λ = 0 oraz λ ≥ 0,9. Średnie keep_win dla λ = 0,7, 0,9 i 1 różnią się mniej niż rozrzut między ziarnami. Wybór λ i porównanie z siecią nadzorowaną na zbiorze testowym, przeszukiwanie na 1, 2 i 3 półruchy oraz gra z nowych pozycji startowych zostaną uzupełnione po ocenie końcowej.
+Miara pozycyjna rośnie z λ, ale partie przegrywają głównie λ = 0 oraz λ ≥ 0,9. Wybrane λ = 0,4 (ziarno 0). Na 1000 partiach z nowym ziarnem wilka trzy ziarna λ = 0,4 przegrały 0, 0 i 1 raz.
 
-**Ogólny wniosek (z wyników wstępnych).** Sieć RL ma gorsze oceny losowych pozycji (keep_win decyzyjne ok. 95 do 97% wobec 99,8% sieci nadzorowanej), a mimo to dla λ = 0,4 i 0,7 gra lepiej: nie przegrała żadnej z 400 partii walidacyjnych na żadnym ziarnie. Przyczyną jest rozkład danych: self-play ogląda pozycje na ścieżce sensownej gry, a uczenie nadzorowane wszystkie pozycje po równo, w tym miliony takich, do których żadna rozsądna partia nie prowadzi.
+**Test: self-play kontra uczenie nadzorowane** (zespół trzech sieci z rozdziału 5):
 
-## 9. Gra w Jupyterze (notebook 00)
+| miara (test) | self-play TD(λ = 0,4) | nadzorowana |
+|---|---|---|
+| keep_win owiec, pozycje decyzyjne | 94,63% | 99,87% |
+| keep_win owiec, wszystkie | 92,28% | 99,83% |
+| przegrane / 1000, przeszukiwanie 1 półruch | 0 (0,0% do 0,4%) | 4 (0,2% do 1,0%) |
+| przegrane / 1000, 2 półruchy | 0 | 208 |
+| przegrane / 1000, 3 półruchy | 0 | 0 |
 
-Widget (ipywidgets) pozwala zagrać wilkiem lub owcami przeciw wybranemu przeciwnikowi: idealnemu, sieci nadzorowanej, sieci RL albo losowemu. Opcja „Pokaż ocenę” wyświetla ocenę sieci dla każdego dostępnego ruchu. Domyślnie owcami gra gracz wybrany w ocenie końcowej (`data/final_player.json`).
+Sieć RL ocenia losowe pozycje wyraźnie gorzej, a mimo to gra bezbłędnie już bez przeszukiwania. Przyczyną jest rozkład danych: self-play ogląda pozycje na ścieżce sensownej gry (odwiedził 37,6% osiągalnych pozycji), a uczenie nadzorowane wszystkie pozycje po równo, w tym bardzo wiele takich, do których rozsądna partia nie prowadzi.
+
+Przeszukiwanie na 2 półruchy psuje sieć nadzorowaną (208 przegranych). Przy parzystej głębokości liście drzewa to pozycje z owcami na ruchu, które ta sieć ocenia gorzej (zgodność znaku 99,15% wobec 99,75% z wilkiem na ruchu), a negamax chętnie wybiera właśnie przeszacowane liście. Przy 3 półruchach liście znów mają wilka na ruchu i obie sieci nie przegrywają.
+
+**Uogólnianie.** Na 24 startach spoza treningu (wilk na innych polach górnej połowy planszy, owce wygrywają przy idealnej grze), po 100 partii z każdego: sieć RL przegrywa 10 z 2400 partii, sieć nadzorowana 97. Z przeszukiwaniem na 3 półruchy obie 0. Sieć RL odwiedziła w treningu tylko 4 z tych 24 startów, a mimo to radzi sobie lepiej.
+
+**Gracz finalny.** Wybrany na partiach walidacyjnych: sieć RL λ = 0,4 bez przeszukiwania (przy remisie reguła wybiera płytsze, szybsze przeszukiwanie).
+
+## 9. Prezentacja
+
+**Notebook 00 (jedna strona).** Cztery punkty wstępu, jedna tabela z przegranymi na 1000 partii od pierwszej sieci do najlepszej, krótki wniosek liczony z wyników i gra w widgecie (ipywidgets) przeciw graczowi finalnemu. Kod jest zwinięty.
+
+**Aplikacja w przeglądarce.** `Prezentacja.bat` (Windows) albo `Prezentacja.command` (macOS) w głównym katalogu repozytorium uruchamia lokalny serwer i otwiera przeglądarkę. Aplikacja pokazuje grę, animację przepływu aktywacji przez sieć, przewodnik „Jak sieć decyduje”, drzewo ruchów i graf gry. Wagi sieci z PyTorcha przenosi do niej skrypt eksportu; wbudowany test zgodności porównuje wyniki JavaScriptu z Pythonem na 1959 pozycjach (jedyna różnica to wybór między dwoma równorzędnymi, wygrywającymi ruchami). Sieć nadzorowana jest w przeglądarce jedną z trzech sieci zespołu, bo animacja pokazuje pojedynczą sieć.
 
 ## 10. Wnioski i ograniczenia
 
@@ -208,7 +226,8 @@ Widget (ipywidgets) pozwala zagrać wilkiem lub owcami przeciw wybranemu przeciw
 3. Przy pełnych danych sieć nie jest przeuczona; regularyzacja nie pomaga, pomaga dłuższe uczenie i ensemble.
 4. Sieć konwolucyjna po douczeniu gra lepiej od pojedynczego MLP, choć jej założenia (padding, pooling) nie pasują w pełni do małej planszy z ważnymi krawędziami. Harmonogram kroku uczenia okazał się ważniejszy niż wybór architektury.
 5. Uczenie wstępne autoenkoderem nie pomaga, gdy etykiety są darmowe.
-6. Uczenie ze wzmocnieniem bez solvera osiąga grę porównywalną lub lepszą od nadzorowanej, mimo gorszych ocen losowych pozycji **[WSTĘPNE]**.
+6. Uczenie ze wzmocnieniem bez solvera gra lepiej od nadzorowanego (0 wobec 4 przegranych na 1000), mimo gorszych ocen losowych pozycji. Gracza trzeba wybierać na partiach, a nie na miarach pozycyjnych.
+7. Głębsze przeszukiwanie nie zawsze pomaga: parzysta głębokość wystawia na liście pozycje, które sieć ocenia słabiej.
 
 **Ograniczenia.** Jedna mała gra z pełnym rozwiązaniem; wnioski o rozkładzie danych mogą zależeć od asymetrii gry. Część konfiguracji ma jeden przebieg. Różnice rzędu pojedynczych partii na tysiąc mieszczą się w szumie (pokazują to przedziały Wilsona). Ocena gry korzysta z solvera jako sędziego, czego w grze bez rozwiązania nie dałoby się zrobić.
 

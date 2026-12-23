@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wilk i owce: sieć neuronowa na żywo</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <header id="topbar">
+    <div class="title">Wilk i owce</div>
+    <nav class="tabs">
+      <button id="tab-game" class="on" title="plansza i animacja sieci">🎲 Gra</button>
+      <button id="btn-arch" title="przewodnik po decyzji sieci (A)">🧠 Jak sieć decyduje</button>
+      <button id="btn-tree" title="drzewo ruchów (T)">🌳 Drzewo ruchów</button>
+      <button id="btn-graph" title="graf całej gry (G)">🕸 Graf gry</button>
+    </nav>
+    <div class="right">
+      <button id="btn-new" title="nowa gra (N)">Nowa gra</button>
+      <button id="btn-menu" title="ustawienia i skróty">⚙</button>
+    </div>
+    <div id="menu" class="hidden">
+      <label>Szybkość animacji
+        <select id="speed" title="szybkość animacji (+ / -)">
+          <option value="0">natychmiast</option>
+          <option value="1">szybko</option>
+          <option value="2" selected>normalnie</option>
+          <option value="3">wolno</option>
+          <option value="4">bardzo wolno</option>
+        </select>
+      </label>
+      <button id="btn-ideal">✔ Ocena idealna <kbd>I</kbd></button>
+      <button id="btn-demo">🔁 Demo w pętli <kbd>D</kbd></button>
+      <button id="btn-archview">▦ Architektura sieci <kbd>Shift+A</kbd></button>
+      <button id="btn-reset">⟲ Reset widoku sieci <kbd>R</kbd></button>
+      <button id="btn-full">⛶ Pełny ekran <kbd>F</kbd></button>
+      <button id="btn-help">⌨ Wszystkie skróty <kbd>?</kbd></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="board-panel">
+      <div id="matchup" class="matchup"></div>
+      <div id="board-wrap">
+        <div id="board"></div>
+      </div>
+      <div id="turn-info"></div>
+    </section>
+    <section id="viz-panel">
+      <div id="viz-wrap">
+        <canvas id="viz"></canvas>
+        <div id="labels"></div>
+        <div id="anim-bar" class="hidden">
+          <button id="btn-pause" title="pauza (P albo spacja)">⏸</button>
+          <button id="btn-step" title="krok po kroku (K), następny etap: spacja">⏭</button>
+        </div>
+      </div>
+      <aside id="bars">
+        <h3>Oceny ruchów <span class="hint">−V(pozycja po ruchu), im więcej, tym lepiej dla sieci</span>
+          <span id="search-info"></span></h3>
+        <div id="bars-list"></div>
+      </aside>
+      <div id="arch-panel" class="hidden"></div>
+    </section>
+  </main>
+
+  <footer id="caption">Wybierz stronę, żeby zacząć.</footer>
+
+  <div id="start" class="overlay">
+    <div class="card">
+      <h1>Wilk i owce</h1>
+      <p class="lead">Zagraj z siecią neuronową nauczoną w PyTorchu.</p>
+      <div class="big-buttons">
+        <button id="play-wolf" class="big">🐺 Gram wilkiem</button>
+        <button id="play-sheep" class="big">🐑 Gram owcami</button>
+        <button id="play-ai" class="big secondary" title="partia sieć RL kontra sieć RL (gracze w „Więcej opcji”)">🤖 AI kontra AI</button>
+      </div>
+      <button id="play-custom" class="custom-pos" title="ustaw wilka i owce gdziekolwiek i sprawdź, czy sieć się nie zgubi (E)">✏ Własna pozycja: zaskocz sieć</button>
+      <details id="more-opts">
+        <summary>Więcej opcji</summary>
+        <div class="settings">
+          <label>Wilk startuje z pola
+            <select id="opt-col">
+              <option value="1">b8</option>
+              <option value="3">d8</option>
+              <option value="5">f8</option>
+              <option value="7" selected>h8 (róg)</option>
+            </select>
+          </label>
+          <label>Zaczyna
+            <select id="opt-first">
+              <option value="wolf" selected>wilk</option>
+              <option value="sheep">owce</option>
+            </select>
+          </label>
+          <label>Przeciwnik
+            <select id="opt-opponent">
+              <option value="rl" selected>sieć RL (bez przeszukiwania)</option>
+              <option value="sup">sieć nadzorowana + przeszukiwanie (3 półruchy)</option>
+            </select>
+          </label>
+        </div>
+        <div class="settings">
+          <label>AI kontra AI: wilk
+            <select id="ai-wolf">
+              <option value="rl" selected>sieć RL</option>
+              <option value="sup">sieć nadzorowana + przeszukiwanie (3)</option>
+              <option value="ideal">gracz idealny (rozwiązanie gry)</option>
+              <option value="random">gracz losowy</option>
+            </select>
+          </label>
+          <label>owce
+            <select id="ai-sheep">
+              <option value="rl" selected>sieć RL</option>
+              <option value="sup">sieć nadzorowana + przeszukiwanie (3)</option>
+              <option value="ideal">gracz idealny (rozwiązanie gry)</option>
+              <option value="random">gracz losowy</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="opt-demo"> demo w pętli</label>
+        </div>
+      </details>
+      <p class="rules">Owce idą po skosie do przodu, wilk po skosie w każdą stronę. Wilk wygrywa, gdy dojdzie do dolnego wiersza. Owce wygrywają, gdy zamkną wilka.</p>
+      <div id="loading">Wczytywanie sieci…</div>
+    </div>
+  </div>
+
+  <div id="end" class="overlay hidden">
+    <div class="card">
+      <h1 id="end-title"></h1>
+      <p id="end-sub" class="lead"></p>
+      <div id="end-moments"></div>
+      <button id="again" class="big">Jeszcze raz</button>
+    </div>
+  </div>
+
+  <div id="help" class="overlay hidden">
+    <div class="card">
+      <h1>Skróty klawiszowe</h1>
+      <div class="help-cols">
+        <table>
+          <tr><th colspan="2">Gra</th></tr>
+          <tr><td><kbd>N</kbd></td><td>nowa gra</td></tr>
+          <tr><td><kbd>E</kbd></td><td>edytor pozycji (własny start)</td></tr>
+          <tr><td><kbd>P</kbd>, <kbd>spacja</kbd></td><td>pauza animacji i autogry</td></tr>
+          <tr><td><kbd>K</kbd></td><td>animacja krok po kroku (spacja: następny etap)</td></tr>
+          <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>szybkość animacji</td></tr>
+          <tr><td><kbd>I</kbd></td><td>ocena idealna z rozwiązania gry</td></tr>
+          <tr><td><kbd>D</kbd></td><td>demo AI kontra AI w pętli</td></tr>
+          <tr><td><kbd>R</kbd></td><td>reset widoku sceny sieci</td></tr>
+          <tr><td><kbd>F</kbd></td><td>pełny ekran</td></tr>
+          <tr><td><kbd>?</kbd></td><td>ta lista</td></tr>
+        </table>
+        <table>
+          <tr><th colspan="2">Widoki</th></tr>
+          <tr><td><kbd>A</kbd></td><td>przewodnik „Jak sieć decyduje” (spacja albo →, ←, Esc)</td></tr>
+          <tr><td><kbd>Shift+A</kbd></td><td>statyczna architektura sieci</td></tr>
+          <tr><td><kbd>T</kbd></td><td>drzewo ruchów: → w głąb, ← w górę, ↑ ↓ wybór ruchu, Home korzeń</td></tr>
+          <tr><td><kbd>G</kbd></td><td>graf gry: 1 do 4 poziomy, S solver, R widok, + / − przybliżenie</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>powrót do gry</td></tr>
+        </table>
+      </div>
+      <button id="help-close" class="big">Zamknij</button>
+    </div>
+  </div>
+
+  <div id="selftest" class="overlay hidden"><div class="card"><h1>Test zgodności</h1><pre id="selftest-out">trwa…</pre></div></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

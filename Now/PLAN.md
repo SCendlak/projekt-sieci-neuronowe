@@ -12,6 +12,6 @@ Kod w PyTorchu, scikit-learn tam, gdzie się przydaje (model liniowy jako punkt 
 | `04_konwolucje` | 4 | inductive bias, konwolucja, padding, pooling, sieć konwolucyjna, kernele, mapy cech, fine-tuning | plansza jako obraz, `ValueCNN` kontra `ValueMLP` przy podobnej liczbie parametrów, wyuczone kernele, mapy cech dla pozycji, padding na krawędzi planszy |
 | `05_reprezentacje` | 7 | embedding, autoenkoder, fine-tuning enkodera | warstwa ukryta jako embedding pozycji (PCA, t-SNE ze scikit-learn), autoenkoder pozycji, sieć wartości na zamrożonym enkoderze |
 | `06_rl_markow` | 6 (część o modelach Markowa) | łańcuchy Markowa, własność Markowa | gra jako proces decyzyjny Markowa, TD(λ) przez self-play bez solvera, porównanie z uczeniem nadzorowanym, uogólnianie poza rozkład treningowy |
-| `00_zagraj` | | | widget: gra z wybraną siecią |
+| `00_prezentacja` | | | jedna strona: tabela wyników i gra z graczem finalnym |
 
 Zasady tekstu: polski, bez pauz i półpauz jako interpunkcji, liczby w komentarzach wyliczane z wyników (nie wpisywane ręcznie). Zajęcia 6 (modele językowe, atencja, agenci) i VAE z zajęć 7 pomijamy, bo nie pasują do gry.

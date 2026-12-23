@@ -88,6 +88,27 @@ def convert() -> None:
     players["zwycięzca"] = players["najlepszy RL" if fp["winner"]["kind"] == "rl" else "najlepszy nadzorowany"]
     (BUILD / "final_player.json").write_text(json.dumps(players, ensure_ascii=False, indent=1), encoding="utf-8")
     shutil.copy(DATA / "split.npz", BUILD / "ws_split.npz")
+
+    # partie kontrolne graczy pokazywanych w przeglądarce (idealny wilk, ziarno jak w ocenie końcowej)
+    sys.path.insert(0, str(NOW / "src"))
+    from wio import game, nets, search
+    from wio.solver import load_solution
+
+    sol = load_solution()
+    member = nets.ValueMLP()
+    member.load_state_dict({f"net.{k[len('net.') :]}": v for k, v in state.items()})
+    member.eval()
+    n, seed = 1000, res["wolf_seed_final"]
+    sup_losses = game.match(game.IdealPlayer(sol, rng=seed), search.SearchPlayer(member, depth["supervised"]), n)[
+        "wolf_wins"
+    ]
+    rl_res = res["depth_final_1000"][f"rl_d{depth['rl']}"]
+    extra = {
+        "rl": {"losses": rl_res["losses"], "loss_games": rl_res["games"], "seconds": res["train_seconds"][run]},
+        "sup": {"losses": sup_losses, "loss_games": n, "n_train": int(len(np.load(DATA / "split.npz")["train"]))},
+    }
+    (BUILD / "web_facts.json").write_text(json.dumps(extra, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("partie kontrolne:", extra, flush=True)
     print("convert:", sorted(p.name for p in BUILD.iterdir()), flush=True)
 
 
@@ -123,6 +144,7 @@ def facts() -> None:
     res = json.loads((DATA / "06_rl.json").read_text(encoding="utf-8"))
     players = json.loads((BUILD / "final_player.json").read_text(encoding="utf-8"))
     web = json.loads((WEB / "facts.json").read_text(encoding="utf-8"))
+    extra = json.loads((BUILD / "web_facts.json").read_text(encoding="utf-8"))
     run = res["chosen"]["run"]
     last = res["curves"][run][-1]
     out = {
@@ -131,17 +153,15 @@ def facts() -> None:
             "name": players["najlepszy RL"]["name"],
             "lam": fp["rl"]["lam"],
             "games": last["games"],
-            "seconds": res.get("train_seconds", {}).get(run, last.get("seconds")),
             "states": last.get("states_seen"),
             "gamma": 0.98,
-            **res.get("web", {}).get("rl", {}),
+            **extra["rl"],
         },
         "sup": {
             "name": players["najlepszy nadzorowany"]["name"],
-            "n_train": 1332139,
             "factor": 30.0,
             "depth": players["najlepszy nadzorowany"]["depth"],
-            **res.get("web", {}).get("sup", {}),
+            **extra["sup"],
         },
         "solver": {"legal": 2013760, "reachable": 1788326, "max_depth": 44},
     }

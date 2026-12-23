@@ -2,6 +2,10 @@
 
 Sieć neuronowa ucząca się gry w wilka i owce, zbudowana w PyTorchu (ze scikit-learn tam, gdzie się przydaje). Notebooki idą w kolejności tematów z zajęć z sieci neuronowych i deep learningu. Poprzednia wersja (sieć napisana od zera w NumPy, aplikacja prezentacyjna, sprawozdanie) jest w `../old/`.
 
+## Prezentacja
+
+Dwa kliknięcia: `Prezentacja.bat` (Windows) albo `Prezentacja.command` (macOS) w głównym katalogu repozytorium otwiera aplikację w przeglądarce. Potrzebny jest uv albo Python 3. Wagi z PyTorcha przenosi do aplikacji `scripts/web_export.py all`.
+
 ## Uruchomienie
 
 ```bash
@@ -31,7 +35,7 @@ Rozwiązanie gry (`data/wo_solution.npz`, ok. 1 s) liczy się samo przy pierwszy
 
 | notebook | temat | co robimy na wilku i owcach |
 |---|---|---|
-| `00_zagraj` | gra | widget: zagraj z siecią wybraną w ocenie końcowej |
+| `00_prezentacja` | jedna strona | najważniejsze wyniki w jednej tabeli i gra z graczem finalnym |
 | `01_architektura` | architektura | pozycja jako tensor, warstwa ręcznie i przez `nn.Linear`, `ValueMLP`, model liniowy kontra sieć |
 | `02_uczenie` | uczenie | cele A i B, wagi pozycji decyzyjnych, early stopping, metryki, partie z idealnym wilkiem |
 | `03_optymalizacja_regularyzacja` | optymalizacja i regularyzacja | SGD, momentum, Adam, przeuczenie (czy jest i jak to sprawdzić), wybór λ dla L2, dropout, ensemble |
@@ -51,7 +55,8 @@ Owce (sieć) przeciw idealnemu wilkowi, 1000 partii, 95% przedział Wilsona dla 
 | ensemble trzech MLP (03) | 4 | 0,16% do 1,0% |
 | CNN, pierwsza wersja (04) | 73 | 5,8% do 9,1% |
 | CNN po douczeniu (04) | 7 | 0,3% do 1,4% |
-| TD(λ), self-play bez solvera (06) | uzupełnię po ocenie końcowej | |
+| TD(λ = 0,4), self-play bez solvera (06) | 0 | 0,0% do 0,4% |
+| zespół trzech MLP + przeszukiwanie 3 półruchów (06) | 0 | 0,0% do 0,4% |
 
 Model nadzorowany nie jest przeuczony, a L2 i dropout tylko pogarszały wynik (λ = 0). Szczegóły i uzasadnienia w `docs/sprawozdanie.md`.
 

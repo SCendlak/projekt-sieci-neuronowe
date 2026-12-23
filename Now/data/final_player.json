@@ -1,0 +1,16 @@
+{
+ "supervised": {
+  "file": "value_mlp_03.pt",
+  "depth": 3
+ },
+ "rl": {
+  "file": "td_rl.pt",
+  "lam": 0.4,
+  "seed": 0,
+  "depth": 1
+ },
+ "winner": {
+  "kind": "rl",
+  "depth": 1
+ }
+}

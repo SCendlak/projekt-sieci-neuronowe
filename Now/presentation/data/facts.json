@@ -1,0 +1,26 @@
+{
+ "test_vectors": 1959,
+ "rl": {
+  "name": "RL λ=0.4",
+  "lam": 0.4,
+  "games": 1500000,
+  "states": 55998964,
+  "gamma": 0.98,
+  "losses": 0,
+  "loss_games": 1000,
+  "seconds": 1726.5546469006513
+ },
+ "sup": {
+  "name": "nadzorowana (sieć 3 z 3)",
+  "factor": 30.0,
+  "depth": 3,
+  "losses": 12,
+  "loss_games": 1000,
+  "n_train": 1332139
+ },
+ "solver": {
+  "legal": 2013760,
+  "reachable": 1788326,
+  "max_depth": 44
+ }
+}
