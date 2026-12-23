@@ -1,6 +1,6 @@
 # Wilk i owce, wersja Now: PyTorch tokiem zajęć
 
-Sieć neuronowa ucząca się gry w wilka i owce, zbudowana w PyTorchu (i scikit-learn tam, gdzie się przydaje), w kolejności tematów z zajęć z sieci neuronowych i deep learningu. Poprzednia wersja (sieć napisana od zera w NumPy, aplikacja prezentacyjna, sprawozdanie) jest w `../old/`.
+Sieć neuronowa ucząca się gry w wilka i owce, zbudowana w PyTorchu (ze scikit-learn tam, gdzie się przydaje). Notebooki idą w kolejności tematów z zajęć z sieci neuronowych i deep learningu. Poprzednia wersja (sieć napisana od zera w NumPy, aplikacja prezentacyjna, sprawozdanie) jest w `../old/`.
 
 ## Uruchomienie
 

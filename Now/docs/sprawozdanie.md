@@ -13,7 +13,7 @@ Uczymy sieć neuronową oceniać pozycje w grze wilk i owce i wybierać na tej p
 
 Najważniejsze wyniki:
 
-* Model liniowy nie odróżnia pozycji wygranych przez owce od przegranych (0% trafień w tej klasie), sieć z ReLU tak. Nieliniowość jest tu konieczna, nie ozdobna.
+* Model liniowy nie odróżnia pozycji wygranych przez owce od przegranych (0% trafień w tej klasie), sieć z ReLU tak. Bez nieliniowości rzadkiej klasy nie da się rozpoznać.
 * Sama dokładność znaku wprowadza w błąd: reguła „zawsze wygrywa wilk” ma 93,4%. Liczy się utrzymanie wygranej owiec w pozycjach decyzyjnych i wynik partii z idealnym wilkiem.
 * Cel B (znak i odległość do końca) oraz wagi pozycji decyzyjnych ×30 zmniejszyły liczbę przegranych partii owcami z 1000 na 1000 (cel A bez wag) do 78 na 1000.
 * Sieć nie jest przeuczona: miary na treningu i teście różnią się o ułamki punktu procentowego, a 97,2% pozycji testowych ma dziecko w zbiorze treningowym. Regularyzacja L2 i dropout tylko pogarszały wynik, więc wybraliśmy λ = 0 i dropout 0, a rozstrzygnęły to trzy ziarna i próg na rozrzut.
@@ -23,7 +23,7 @@ Najważniejsze wyniki:
 
 ## 1. Wstęp i cel
 
-Wilk i owce to gra dwuosobowa na ciemnych polach szachownicy. Cztery owce idą po skosie tylko do przodu i próbują zamknąć wilka; wilk chodzi po skosie w dowolną stronę i próbuje przejść przez ich linię. Nikt nikogo nie bije. Gra jest na tyle mała, że da się ją rozwiązać w całości, i na tyle duża, że sieć nie może jej po prostu zapamiętać. To dobre pole do porównania metod, bo dla każdej decyzji sieci znamy poprawną odpowiedź.
+Wilk i owce to gra dwuosobowa na ciemnych polach szachownicy. Cztery owce idą po skosie tylko do przodu i próbują zamknąć wilka; wilk chodzi po skosie w dowolną stronę i próbuje przejść przez ich linię. Nikt nikogo nie bije. Gra jest na tyle mała, że da się ją rozwiązać w całości, i na tyle duża, że sieć nie zapamięta jej w całości. To dobre pole do porównania metod, bo dla każdej decyzji sieci znamy poprawną odpowiedź.
 
 Cele:
 
@@ -56,7 +56,7 @@ Stos technologiczny i powody jego wyboru opisuje `docs/stack.md`, a pojęcia uż
 
 ## 3. Architektura (notebook 01)
 
-Warstwa w pełni połączona liczy $z = Wx + b$; dla binarnego wejścia $Wx$ to po prostu suma kolumn $W$ dla zapalonych bitów, czyli „ile neuron lubi owcę lub wilka na danym polu”. Obliczenie ręczne i przez `nn.Linear` dało identyczny wynik.
+Warstwa w pełni połączona liczy $z = Wx + b$; dla binarnego wejścia $Wx$ to suma kolumn $W$ dla zapalonych bitów, czyli „ile neuron lubi owcę lub wilka na danym polu”. Obliczenie ręczne i przez `nn.Linear` dało identyczny wynik.
 
 Sieć wartości `ValueMLP` ma postać 65 → 128 → 64 → 1 z ReLU w warstwach ukrytych i tanh na wyjściu, razem 16 769 parametrów. Tanh pasuje do wartości pozycji w $(-1, 1)$ i jest symetryczna jak sama gra: wartość dla jednej strony to minus wartość dla drugiej. Ruch wybieramy jednym krokiem negamax: $m^* = \arg\max_m(-V(s \oplus m))$.
 
@@ -77,7 +77,7 @@ Regresja logistyczna nauczyła się w praktyce reguły „zawsze wilk”. Dopier
 
 **Wagi.** Pozycje decyzyjne owiec dostają wagę 30, pozostałe 1 (po normalizacji średnia wag wynosi 1, więc skala straty się nie zmienia).
 
-**Trening.** Strata MSE, Adam, batch 256, early stopping na stracie walidacyjnej. Wybór urządzenia był zmierzony, nie założony: dla tej sieci epoka na CPU trwała 6,8 s, a na MPS 16,6 s, więc uczyliśmy na CPU.
+**Trening.** Strata MSE, Adam, batch 256, early stopping na stracie walidacyjnej. Urządzenie wybraliśmy pomiarem: dla tej sieci epoka na CPU trwała 6,8 s, a na MPS 16,6 s, więc uczyliśmy na CPU.
 
 **Rozrzut gradientu.** Gradient z mini-batcha jest szumem wokół pełnego gradientu: podobieństwo kosinusowe do pełnego gradientu wyniosło 0,39 dla batcha 16, 0,83 dla 256 i 0,99 dla 4096.
 
@@ -107,7 +107,7 @@ Wariant A bez wag ma wysoką dokładność znaku, a przegrywa wszystkie partie: 
 1. miary na treningu i teście są prawie równe (dokładność znaku 99,14% wobec 99,00%; keep_win decyzyjne na teście jest nawet wyższe o 0,3 punktu);
 2. przy 30 epokach bez zatrzymania strata walidacyjna spadała do przedostatniej epoki;
 3. 97,2% pozycji testowych ma dziecko w zbiorze treningowym, więc test jest „blisko” treningu: sieć nie musi uogólniać daleko;
-4. kontrola: przy 1% danych przeuczenie pojawia się wyraźnie (strata walidacyjna rośnie po 7. epoce, stosunek straty walidacyjnej do treningowej rzędu setek). Metoda więc działa, tylko przy pełnych danych nie ma czego wykryć.
+4. kontrola: przy 1% danych przeuczenie pojawia się wyraźnie (strata walidacyjna rośnie po 7. epoce, stosunek straty walidacyjnej do treningowej rzędu setek). Metoda więc działa, a przy pełnych danych nie ma czego wykryć.
 
 **Wybór λ dla L2.** Siatka $\lambda \in \{0, 10^{-6}, 10^{-5}, 10^{-4}, 10^{-3}, 10^{-2}\}$: strata walidacyjna rosła monotonicznie z λ (od 0,0556 do 0,2334). Kandydat λ = 0 został sprawdzony na trzech ziarnach (0,0556, 0,0546, 0,0538) i przyjęty, bo żadne λ > 0 nie poprawiło wyniku o więcej niż rozrzut między ziarnami. Ta sama logika przy 1% danych daje niewielką poprawę minimum straty dla λ = 0,001, czyli L2 pomaga tylko tam, gdzie jest przeuczenie. Dropout 0,1 i 0,2 również pogorszył stratę (0,0623 i 0,0684).
 
@@ -146,7 +146,7 @@ Przedziały Wilsona się nie zachodzą, więc różnica w partiach jest istotna.
 | 8 | 97,6% | 82,8% | 42,3% | 33,4% |
 | 16 | 99,8% | 99,6% | 98,4% | 98,0% |
 
-Kod autoenkodera (k = 16) zachowuje pozycję, ale nie wartość: wynik odczytany z niego liniowo ma tylko 74,8% trafień. Autoenkoder uczy się tego, co potrzebne do odtworzenia planszy, a nie tego, kto wygrywa.
+Kod autoenkodera (k = 16) zachowuje pozycję, ale nie wartość: wynik odczytany z niego liniowo ma tylko 74,8% trafień. Autoenkoder uczy się tego, co potrzebne do odtworzenia planszy; kto wygrywa, nie ma dla niego znaczenia.
 
 **Enkoder zamrożony, fine-tuning, od zera** (keep_win decyzyjne na teście):
 
