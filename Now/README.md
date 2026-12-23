@@ -4,7 +4,7 @@ Sieć neuronowa ucząca się gry w wilka i owce, zbudowana w PyTorchu (ze scikit
 
 ## Prezentacja
 
-Dwa kliknięcia: `Prezentacja.bat` (Windows) albo `Prezentacja.command` (macOS) w głównym katalogu repozytorium otwiera aplikację w przeglądarce. Potrzebny jest uv albo Python 3. Wagi z PyTorcha przenosi do aplikacji `scripts/web_export.py all`.
+Dwa kliknięcia: `Prezentacja.bat` (Windows) albo `Prezentacja.command` (macOS) w głównym katalogu repozytorium otwiera aplikację w przeglądarce. Potrzebny jest uv albo Python 3. Na macOS, gdy repozytorium pobrano jako ZIP z przeglądarki, Gatekeeper zablokuje niepodpisany skrypt; wtedy w Terminalu `bash Prezentacja.command` albo Ustawienia systemowe, Prywatność i ochrona, „Otwórz mimo to”. Po `git clone` blokady nie ma. Wagi z PyTorcha przenosi do aplikacji `scripts/web_export.py all`.
 
 ## Uruchomienie
 
