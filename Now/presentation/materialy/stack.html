@@ -1,0 +1,139 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Stack technologiczny</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+body { font: 16px/1.55 system-ui, sans-serif; max-width: 980px; margin: 2rem auto; padding: 0 1.2rem;
+       color: #1d2330; background: #fff; }
+h1, h2, h3 { line-height: 1.25; } h1 { font-size: 1.9rem; } h2 { margin-top: 2rem; border-bottom: 1px solid #ddd; }
+table { border-collapse: collapse; margin: 1rem 0; }
+td, th { border: 1px solid #ccd; padding: .35rem .6rem; vertical-align: top; }
+th { background: #eef1f6; } code { background: #f2f4f8; padding: .1rem .3rem; border-radius: 3px; }
+pre code { display: block; padding: .8rem; overflow-x: auto; } a { color: #2a56c6; }
+nav.back { margin-bottom: 1.5rem; } .list li { margin: .45rem 0; } .muted { color: #667; }
+</style><script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]}};</script><script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script></head><body><nav class="back"><a href="index.html">← materiały</a></nav><h1>Stack technologiczny i dlaczego taki</h1>
+<p>Projekt ma trzy części o różnych wymaganiach:</p>
+<ol>
+<li>Rozwiązanie gry: obliczenia na 2,3 mln stanów, operacje bitowe na tablicach.</li>
+<li>Sieci neuronowe: trening na 1,3 mln pozycji, kilka architektur, porównania.</li>
+<li>Część do pokazania: notebooki z tekstem i wykresami, gra z siecią.</li>
+</ol>
+<p>Wybór narzędzi wynika z tego podziału.</p>
+<h2>Narzędzia</h2>
+<table>
+<thead>
+<tr>
+  <th>warstwa</th>
+  <th>narzędzie (wersja z <code>uv.lock</code>)</th>
+  <th>do czego</th>
+  <th>dlaczego</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>język</td>
+  <td>Python 3.12</td>
+  <td>cały projekt</td>
+  <td>standard w uczeniu maszynowym, wszystkie biblioteki poniżej są pythonowe</td>
+</tr>
+<tr>
+  <td>środowisko</td>
+  <td>uv</td>
+  <td>instalacja Pythona i zależności, uruchamianie (<code>uv sync</code>, <code>uv run</code>)</td>
+  <td>jedno polecenie odtwarza dokładnie te same wersje na macOS i Windows (plik <code>uv.lock</code>); szybsze i prostsze niż pip z venv albo conda</td>
+</tr>
+<tr>
+  <td>sieci</td>
+  <td>PyTorch 2.16</td>
+  <td>modele (<code>nn.Module</code>), autograd, optymalizatory, <code>Dataset</code> i <code>DataLoader</code></td>
+  <td>biblioteka, na której opiera się kurs; kod sieci jest zwykłym Pythonem, więc łatwo go czytać w notebooku i podglądać tensory po drodze</td>
+</tr>
+<tr>
+  <td>klasyczne uczenie maszynowe</td>
+  <td>scikit-learn 1.10</td>
+  <td>regresja logistyczna jako punkt odniesienia, PCA, t-SNE, metryki (macierz pomyłek, F1)</td>
+  <td>gotowe, sprawdzone implementacje; nie ma sensu pisać ich w PyTorchu</td>
+</tr>
+<tr>
+  <td>obliczenia na tablicach</td>
+  <td>NumPy 2.5</td>
+  <td>reguły gry, indeks stanu, analiza wsteczna, kodowanie pozycji</td>
+  <td>solver to operacje na całych tablicach indeksów i masek bitowych, a nie gradienty; NumPy robi to bez narzutu PyTorcha i bez kopiowania na urządzenie</td>
+</tr>
+<tr>
+  <td>tabele</td>
+  <td>pandas 3.1</td>
+  <td>tabele wyników w notebookach</td>
+  <td>czytelne wyświetlanie porównań</td>
+</tr>
+<tr>
+  <td>wykresy</td>
+  <td>Matplotlib 3.11</td>
+  <td>krzywe uczenia, plansze, mapy cech, PCA</td>
+  <td>standard, działa w notebooku bez serwera</td>
+</tr>
+<tr>
+  <td>notebooki</td>
+  <td>JupyterLab 4.7, ipywidgets 8.1</td>
+  <td>treść projektu, gra z siecią w notebooku</td>
+  <td>forma wymagana przy zaliczeniu; widgety dają klikalną planszę bez osobnej aplikacji</td>
+</tr>
+<tr>
+  <td>testy i styl</td>
+  <td>pytest 9.2, ruff</td>
+  <td>testy pakietu <code>wio</code>, lint i formatowanie</td>
+  <td>testy pilnują, że reguły, kodowanie i zapis modeli działają tak samo na obu komputerach</td>
+</tr>
+<tr>
+  <td>wersjonowanie</td>
+  <td>git, GitHub</td>
+  <td>historia, wymiana pracy między komputerami</td>
+  <td>dwa komputery pracują na jednym repozytorium</td>
+</tr>
+</tbody>
+</table>
+<p>Wersja wcześniejsza (katalog <code>old/</code>) miała sieć napisaną od zera w NumPy i aplikację prezentacyjną w przeglądarce (HTML, JavaScript, three.js). Wersja <code>Now</code> zastępuje własną bibliotekę sieci PyTorchem, a resztę (reguły, solver, rysowanie) przejmuje bez zmian.</p>
+<h2>Sprzęt: CPU czy GPU</h2>
+<p>Trening liczy się na MacBooku Pro M2 (PyTorch obsługuje GPU Apple przez backend MPS), a na komputerze z Windows na CPU.</p>
+<p>Urządzenie wybieramy pomiarem: każdy notebook z treningiem liczy na początku czas jednej epoki na CPU i na MPS i bierze szybsze. Funkcja <code>get_device</code> w pakiecie wybiera kolejno CUDA, MPS i CPU, a notebook nadpisuje ten wybór wynikiem pomiaru.</p>
+<p>Sieć <code>ValueMLP</code> ma niecałe 17 tys. wag, więc paczka 256 pozycji to bardzo mało pracy, a przy tak małych operacjach dużą część czasu zabiera samo wysłanie zadania na GPU. Dla niej zwykle wygrywało CPU: 6 do 7 s na epokę wobec 15 do 17 s na MPS, a przy ponownym wykonaniu 13,9 s wobec 15,3 s. Raz, przy obciążonym komputerze, MPS wypadło nieco lepiej (20,8 s wobec 22,7 s). Sieć konwolucyjna <code>ValueCNN</code> wykonuje na pozycję wielokrotnie więcej mnożeń, bo każde jądro liczy się na 64 polach planszy, i dla niej wygrało MPS w obu pomiarach: 42 s na epokę wobec 57 s na CPU, a przy ponownym wykonaniu 22,5 s wobec 58,5 s.</p>
+<h2>Czego nie wybraliśmy</h2>
+<table>
+<thead>
+<tr>
+  <th>alternatywa</th>
+  <th>dlaczego nie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>TensorFlow / Keras</td>
+  <td>kurs prowadzony jest w PyTorchu; Keras ukrywa pętlę treningową, a tu chcemy ją pokazać</td>
+</tr>
+<tr>
+  <td>PyTorch Lightning, fastai</td>
+  <td>dodatkowa warstwa nad pętlą treningową; przy jednej prostej pętli (<code>wio.train</code>) tylko utrudnia pokazanie, co się dzieje w epoce</td>
+</tr>
+<tr>
+  <td>JAX</td>
+  <td>mniejsza popularność na zajęciach, inny styl pisania (funkcje czyste), brak korzyści przy tak małych sieciach</td>
+</tr>
+<tr>
+  <td>własna biblioteka w NumPy</td>
+  <td>była w wersji <code>old/</code>; dobra do pokazania propagacji wstecznej od środka, ale PyTorch daje autograd, gotowe warstwy (konwolucje) i optymalizatory bez ryzyka błędów we własnym kodzie</td>
+</tr>
+<tr>
+  <td>conda, pip z venv</td>
+  <td>uv robi to samo jednym narzędziem i z plikiem blokady wersji</td>
+</tr>
+<tr>
+  <td>GPU w chmurze (Colab)</td>
+  <td>dane i modele są małe, laptop wystarcza; brak zależności od internetu i limitów czasu</td>
+</tr>
+</tbody>
+</table>
+<h2>Struktura kodu</h2>
+<ul>
+<li><code>src/wio/</code>: pakiet z kodem wspólnym dla notebooków (reguły, solver, kodowanie, modele, pętla treningowa, TD(λ), widget).</li>
+<li><code>notebooks/</code>: treść projektu w kolejności tematów.</li>
+<li><code>data/</code>: wyniki (<code>*.json</code>) i wagi (<code>*.pt</code>) w repozytorium; rozwiązanie gry i podział danych liczą się lokalnie (ok. 1 s).</li>
+<li><code>tests/</code>: testy pytest.</li>
+<li><code>docs/</code>: słownik pojęć, ten opis i sprawozdanie.</li>
+</ul>
+</body></html>

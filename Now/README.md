@@ -4,7 +4,7 @@ Sieć neuronowa ucząca się gry w wilka i owce, zbudowana w PyTorchu (ze scikit
 
 ## Prezentacja
 
-Dwa kliknięcia: `Prezentacja.bat` (Windows) albo `Prezentacja.command` (macOS) w głównym katalogu repozytorium otwiera aplikację w przeglądarce. Potrzebny jest uv albo Python 3. Na macOS, gdy repozytorium pobrano jako ZIP z przeglądarki, Gatekeeper zablokuje niepodpisany skrypt; wtedy w Terminalu `bash Prezentacja.command` albo Ustawienia systemowe, Prywatność i ochrona, „Otwórz mimo to”. Po `git clone` blokady nie ma. Wagi z PyTorcha przenosi do aplikacji `scripts/web_export.py all`.
+Dwa kliknięcia: `Prezentacja.bat` (Windows) albo `Prezentacja.command` (macOS) w głównym katalogu repozytorium otwiera aplikację w przeglądarce. Potrzebny jest uv albo Python 3. Na macOS, gdy repozytorium pobrano jako ZIP z przeglądarki, Gatekeeper zablokuje niepodpisany skrypt; wtedy w Terminalu `bash Prezentacja.command` albo Ustawienia systemowe, Prywatność i ochrona, „Otwórz mimo to”. Po `git clone` blokady nie ma. Wagi z PyTorcha przenosi do aplikacji `scripts/web_export.py all`. Przycisk „📚 Materiały” w aplikacji otwiera notebooki (HTML z wynikami), ściągę, słownik, opis stacku i sprawozdanie; odświeża je `scripts/build_materials.py`.
 
 ## Uruchomienie
 
@@ -67,6 +67,7 @@ Model nadzorowany nie jest przeuczony, a L2 i dropout tylko pogarszały wynik (�
 
 ## Dokumentacja
 
+* `docs/sciaga.md`: jedna strona dla prezentujących: pojęcia i kroki budowy sieci;
 * `docs/sprawozdanie.md`: sprawozdanie z wynikami wszystkich notebooków;
 * `docs/stack.md`: wybrany stos technologiczny i dlaczego;
 * `docs/slownik.md`: słownik pojęć.
