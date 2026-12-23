@@ -28,7 +28,9 @@ Wersja wcześniejsza (katalog `old/`) miała sieć napisaną od zera w NumPy i a
 
 Trening liczy się na MacBooku Pro M2 (PyTorch obsługuje GPU Apple przez backend MPS), a na komputerze z Windows na CPU.
 
-Wybór urządzenia jest mierzony, a nie zakładany. Sieć `ValueMLP` ma niecałe 17 tys. wag, więc jedna paczka 256 pozycji to bardzo mało pracy. Przy tak małych operacjach większość czasu zabiera wysłanie zadania na GPU, a nie samo liczenie. W pierwszym pomiarze CPU było szybsze od MPS (ok. 7 s na epokę wobec 15 do 17 s). W kolejnym, przy obciążonym komputerze, MPS wypadło nieco lepiej (20,8 s wobec 22,7 s). Dlatego notebook mierzy obie opcje na początku i bierze szybszą. Funkcja `get_device` w pakiecie wybiera kolejno CUDA, MPS i CPU, a notebook może to nadpisać wynikiem pomiaru. Sieć konwolucyjna ma więcej obliczeń na pozycję, więc tam GPU ma większą szansę wygrać.
+Urządzenie wybieramy pomiarem: każdy notebook z treningiem liczy na początku czas jednej epoki na CPU i na MPS i bierze szybsze. Funkcja `get_device` w pakiecie wybiera kolejno CUDA, MPS i CPU, a notebook nadpisuje ten wybór wynikiem pomiaru.
+
+Sieć `ValueMLP` ma niecałe 17 tys. wag, więc paczka 256 pozycji to bardzo mało pracy, a przy tak małych operacjach dużą część czasu zabiera samo wysłanie zadania na GPU. Dla niej zwykle wygrywało CPU: 6 do 7 s na epokę wobec 15 do 17 s na MPS, a przy ponownym wykonaniu 13,9 s wobec 15,3 s. Raz, przy obciążonym komputerze, MPS wypadło nieco lepiej (20,8 s wobec 22,7 s). Sieć konwolucyjna `ValueCNN` wykonuje na pozycję wielokrotnie więcej mnożeń, bo każde jądro liczy się na 64 polach planszy, i dla niej wygrało MPS: 42 s na epokę wobec 57 s na CPU.
 
 ## Czego nie wybraliśmy
 

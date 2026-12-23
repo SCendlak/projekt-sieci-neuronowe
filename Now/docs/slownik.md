@@ -1,6 +1,6 @@
 # Słownik pojęć
 
-Pojęcia używane w projekcie, w kolejności alfabetycznej w trzech grupach: gra, sieci neuronowe, uczenie ze wzmocnieniem. Przy angielskich terminach, które występują w kodzie, podany jest odpowiednik.
+Pojęcia używane w projekcie, w kolejności alfabetycznej w czterech grupach: gra, sieci neuronowe, uczenie ze wzmocnieniem, miary i statystyka. Przy angielskich terminach, które występują w kodzie, podany jest odpowiednik.
 
 ## Gra i jej rozwiązanie
 
@@ -8,7 +8,7 @@ Pojęcia używane w projekcie, w kolejności alfabetycznej w trzech grupach: gra
 
 **Gracz idealny**: gracz grający według rozwiązania gry. W pozycji wygranej wybiera ruch zachowujący wygraną, w przegranej najdłuższą obronę. W meczach wilk idealny losuje spośród ruchów optymalnych, żeby partie nie były identyczne.
 
-**Gracz losowy**: wybiera jednostajnie losowy legalny ruch. Punkt odniesienia z dołu.
+**Gracz losowy**: wybiera jednostajnie losowy legalny ruch. Najsłabszy punkt odniesienia.
 
 **Indeks stanu**: liczba jednoznacznie opisująca pozycję (ustawienie owiec, pole wilka, strona na ruchu). Wszystkich indeksów jest 2 301 440, osiągalnych ze startów 1 788 326.
 
@@ -32,7 +32,7 @@ Pojęcia używane w projekcie, w kolejności alfabetycznej w trzech grupach: gra
 
 ## Sieci neuronowe i uczenie nadzorowane
 
-**Adam**: optymalizator, który dla każdej wagi osobno śledzi średnią gradientu (jak momentum) i średnią jego kwadratu, i dzieli krok przez pierwiastek z tej drugiej. Dzięki temu wagi o małych gradientach dostają większe kroki.
+**Adam**: optymalizator, który dla każdej wagi osobno śledzi średnią gradientu (jak momentum) i średnią jego kwadratu, i dzieli krok przez pierwiastek z tej drugiej. Wagi o małych gradientach dostają przez to większe kroki.
 
 **Aktywacja** (funkcja aktywacji): nieliniowa funkcja stosowana po warstwie liniowej. Bez niej kilka warstw liniowych składa się w jedną warstwę liniową. W projekcie ReLU w warstwach ukrytych i tanh na wyjściu (wynik w przedziale od −1 do 1, tak jak wartość pozycji).
 
@@ -48,7 +48,9 @@ Pojęcia używane w projekcie, w kolejności alfabetycznej w trzech grupach: gra
 
 **Embedding**: wektor liczb opisujący obiekt (tu: pozycję), w którym podobne obiekty leżą blisko siebie. Warstwa ukryta wytrenowanej sieci daje embedding pozycji.
 
-**Ensemble** (ensembling): uśrednianie odpowiedzi kilku sieci wytrenowanych z różnymi ziarnami. Błędy pojedynczych sieci częściowo się znoszą, więc wariancja wyniku maleje.
+**Entropia krzyżowa** (BCE, binary cross-entropy): strata dla wyjść zero-jedynkowych, −[x · log x̂ + (1 − x) · log(1 − x̂)]. Używana przy odtwarzaniu bitów pozycji w autoenkoderze; w PyTorchu w wersji dla wyjść bez sigmoidy (`BCEWithLogitsLoss`).
+
+**Ensemble** (ensembling): uśrednianie odpowiedzi kilku sieci wytrenowanych z różnymi ziarnami. Błędy pojedynczych sieci częściowo się znoszą, więc wariancja wyniku maleje; o tym, jak bardzo, decyduje korelacja ich błędów.
 
 **Epoka**: jedno przejście przez cały zbiór treningowy.
 
@@ -57,6 +59,8 @@ Pojęcia używane w projekcie, w kolejności alfabetycznej w trzech grupach: gra
 **Funkcja straty** (loss): liczba mówiąca, jak bardzo wynik sieci różni się od celu. W projekcie głównie błąd średniokwadratowy (MSE), dla autoenkodera binarna entropia krzyżowa (BCE).
 
 **Gradient**: wektor pochodnych straty po wszystkich wagach. Wskazuje kierunek najszybszego wzrostu straty, więc krok robimy w przeciwną stronę.
+
+**Harmonogram kroku po plateau** (ReduceLROnPlateau): zmniejszanie kroku uczenia, gdy strata walidacyjna przestaje się poprawiać. W projekcie krok Adama mnoży się przez 0,3 po każdej epoce bez poprawy. Duży krok na początku szybko schodzi w dolinę straty, mniejszy później pozwala dojść bliżej jej dna.
 
 **Kernel** (filtr, jądro konwolucji): mała macierz wag (tu 3 × 3) przesuwana po planszy. W każdym miejscu liczy ważoną sumę sąsiednich pól.
 
@@ -67,6 +71,8 @@ Pojęcia używane w projekcie, w kolejności alfabetycznej w trzech grupach: gra
 **Kodowanie pozycji**: zamiana pozycji na liczby dla sieci. Wektor 65 liczb (32 bity owiec, 32 bity one-hot wilka, 1 bit strony na ruchu) dla sieci w pełni połączonej, obraz 3 × 8 × 8 (kanał owiec, kanał wilka, kanał strony) dla sieci konwolucyjnej.
 
 **Krok uczenia** (learning rate, lr): mnożnik gradientu w kroku optymalizatora. Za duży powoduje skoki straty, za mały powolne uczenie. Harmonogram kroku (scheduler) zmniejsza go w trakcie treningu, np. gdy strata walidacyjna stoi w miejscu.
+
+**Luka między treningiem a walidacją**: różnica straty walidacyjnej i treningowej. Duża i rosnąca luka to objaw przeuczenia; w projekcie przy pełnym zbiorze strata walidacyjna jest ok. 1,6 razy większa od treningowej, przy 1% danych kilkaset razy.
 
 **Mapa cech** (feature map): wynik jednego kernela na całej planszy. Pokazuje, w których miejscach kernel „widzi” swój wzorzec.
 
@@ -106,6 +112,8 @@ Pojęcia używane w projekcie, w kolejności alfabetycznej w trzech grupach: gra
 
 **Zbiory treningowy, walidacyjny i testowy**: podział danych 80/10/10. Na treningowym sieć się uczy, na walidacyjnym wybieramy hiperparametry i moment zatrzymania, na testowym raz, na końcu, mierzymy wynik.
 
+**Wąskie gardło** (bottleneck): warstwa o małej liczbie neuronów albo kanałów, przez którą musi przejść cała informacja. Kod autoenkodera (k liczb zamiast 65 bitów) i konwolucja 1 × 1 w `ValueCNN`, która zmniejsza 24 kanały do 4.
+
 **Ziarno** (seed): liczba ustawiająca generator losowy. To samo ziarno daje te same wagi początkowe i kolejność paczek, więc wynik da się powtórzyć. Różne ziarna pokazują, ile wyniku jest przypadkiem.
 
 ## Uczenie ze wzmocnieniem
@@ -134,12 +142,18 @@ Pojęcia używane w projekcie, w kolejności alfabetycznej w trzech grupach: gra
 
 **Dokładność, precyzja, czułość, F1**: miary klasyfikacji. Dokładność to odsetek trafień. Precyzja: jaki odsetek pozycji uznanych za wygrane owiec naprawdę jest wygrany. Czułość: jaki odsetek pozycji wygranych owiec sieć rozpoznała. F1 to średnia harmoniczna precyzji i czułości.
 
+**Korelacja błędów** (ρ): jak bardzo błędy kilku sieci idą w tę samą stronę. Wariancja średniej z k sieci to ρσ² + (1 − ρ)σ²/k, więc przy ρ bliskim 1 uśrednianie prawie nic nie daje. W projekcie trzy sieci miały ρ ≈ 0,69, a ich średnia obniżyła błąd średniokwadratowy o ok. 20%.
+
 **Macierz pomyłek**: tabela liczby pozycji według prawdziwej klasy i klasy przewidzianej.
 
 **Niezbalansowane klasy**: jedna klasa jest dużo liczniejsza. Tu ok. 93% pozycji wygrywa wilk, więc sama dokładność jest myląca: reguła „zawsze wilk” ma 93%.
 
-**Przedział Wilsona**: 95% przedział ufności dla odsetka (np. przegranych partii). Działa także przy wynikach bliskich 0, gdzie zwykły przedział daje bzdury.
+**Przedział Wilsona**: 95% przedział ufności dla odsetka (np. przegranych partii). Działa także przy wynikach bliskich 0, gdzie zwykły przedział daje ujemną dolną granicę.
 
 **Wariancja i wartość oczekiwana**: średnia wyniku po wielu powtórzeniach i rozrzut wokół niej. Wynik jednego treningu to jedno losowanie, dlatego porównujemy kilka ziaren.
 
 **Współczynnik determinacji** (R²): część wariancji celu wyjaśniona przez model; 1 to dopasowanie idealne, 0 to nie lepiej niż średnia.
+
+**Zbalansowana dokładność**: średnia czułości wszystkich klas. Reguła „zawsze wilk” ma zwykłą dokładność ok. 93%, ale zbalansowaną 50%, bo na pozycjach wygranych przez owce trafia zawsze obok.
+
+**Zgodność sąsiadów**: odsetek z k najbliższych sąsiadów pozycji (w przestrzeni wejścia albo reprezentacji), którzy mają tego samego zwycięzcę. Mierzy, czy reprezentacja układa obok siebie pozycje o podobnym wyniku; w projekcie dla 10 sąsiadów 90% na surowych bitach i 98% w embeddingu sieci wartości.
