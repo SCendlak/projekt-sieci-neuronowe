@@ -21,5 +21,46 @@ Rozwiązanie gry (`data/wo_solution.npz`, ok. 1 s) liczy się samo przy pierwszy
 | `solver` | pełne rozwiązanie gry analizą wsteczną (nauczyciel i sędzia) |
 | `game` | kodowanie stanu (wektor 65 liczb i obraz 3 × 8 × 8), dane, ruchy, gracze bez sieci, partie |
 | `nets` | sieci wartości w PyTorchu (`ValueMLP`, `ValueCNN`), wybór ruchu, miary, gracz sieciowy |
-| `train` | pętla treningowa: `DataLoader`, epoki, walidacja, early stopping, L2 |
+| `train` | pętla treningowa: `DataLoader`, epoki, walidacja, early stopping, L2, harmonogram kroku |
+| `td` | self-play i TD(λ): λ-zwroty, bufor powtórek, `TDTrainer` |
+| `search` | przeszukiwanie negamax na zadaną głębokość z siecią jako oceną liści |
+| `widget` | gra w Jupyterze (ipywidgets) z wybranym przeciwnikiem |
 | `draw` | rysowanie planszy |
+
+## Notebooki
+
+| notebook | temat | co robimy na wilku i owcach |
+|---|---|---|
+| `00_zagraj` | gra | widget: zagraj z siecią wybraną w ocenie końcowej |
+| `01_architektura` | architektura | pozycja jako tensor, warstwa ręcznie i przez `nn.Linear`, `ValueMLP`, model liniowy kontra sieć |
+| `02_uczenie` | uczenie | cele A i B, wagi pozycji decyzyjnych, early stopping, metryki, partie z idealnym wilkiem |
+| `03_optymalizacja_regularyzacja` | optymalizacja i regularyzacja | SGD, momentum, Adam, przeuczenie (czy jest i jak to sprawdzić), wybór λ dla L2, dropout, ensemble |
+| `04_konwolucje` | konwolucje | plansza jako obraz, padding i pooling na krawędzi planszy, `ValueCNN` kontra `ValueMLP` |
+| `05_reprezentacje` | reprezentacje | embedding pozycji, autoenkoder, enkoder zamrożony, fine-tuning |
+| `06_rl_markow` | Markow i RL | łańcuch Markowa, Bellman, TD(λ) przez self-play, wybór λ, przeszukiwanie, nowe starty |
+
+## Najważniejsze wyniki
+
+Owce (sieć) przeciw idealnemu wilkowi, 1000 partii, 95% przedział Wilsona dla odsetka przegranych:
+
+| model | przegrane / 1000 | przedział |
+|---|---|---|
+| cel A bez wag (02) | 1000 | |
+| cel B, wagi ×30 (02) | 78 | 6,3% do 9,6% |
+| MLP po optymalizacji (03) | 28 | 1,9% do 4,0% |
+| ensemble trzech MLP (03) | 4 | 0,16% do 1,0% |
+| CNN (04) | 73 | 5,8% do 9,1% |
+| TD(λ), self-play bez solvera (06) | uzupełnię po ocenie końcowej | |
+
+Model nadzorowany nie jest przeuczony, a L2 i dropout tylko pogarszały wynik (λ = 0). Szczegóły i uzasadnienia w `docs/sprawozdanie.md`.
+
+## Skrypty
+
+* `scripts/td_runs.py grid --workers 3`: siatka TD(λ), 5 wartości λ × 3 ziarna po 1,5 mln partii (ok. 3 h na 3 rdzeniach), wyniki w `data/td/` (poza repozytorium);
+* `scripts/td_runs.py final`: wybór λ na walidacji, test, przeszukiwanie na 1 do 3 półruchów, nowe starty; zapisuje `data/06_rl.json`, `data/td_rl.pt` i `data/final_player.json`.
+
+## Dokumentacja
+
+* `docs/sprawozdanie.md`: sprawozdanie z wynikami wszystkich notebooków;
+* `docs/stack.md`: wybrany stos technologiczny i dlaczego;
+* `docs/slownik.md`: słownik pojęć.

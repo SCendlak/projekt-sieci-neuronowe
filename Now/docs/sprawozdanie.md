@@ -1,0 +1,228 @@
+# Wilk i owce: sieć neuronowa w PyTorchu, od architektury do uczenia ze wzmocnieniem
+
+**Autor:** [DO UZUPEŁNIENIA: imię i nazwisko, numer albumu]
+**Uczelnia, kierunek:** [DO UZUPEŁNIENIA]
+**Przedmiot i prowadzący:** [DO UZUPEŁNIENIA]
+**Data:** [DO UZUPEŁNIENIA]
+
+> Wszystkie liczby pochodzą z plików JSON w katalogu `data/`, zapisanych przez notebooki i skrypty. Fragmenty oznaczone **[WSTĘPNE]** opierają się na niepełnej siatce przebiegów TD(λ) i zostaną zastąpione wynikami oceny końcowej.
+
+## Streszczenie
+
+Uczymy sieć neuronową oceniać pozycje w grze wilk i owce i wybierać na tej podstawie ruchy. Grę rozwiązujemy całkowicie analizą wsteczną, więc dla każdej pozycji znamy prawdziwy wynik: solver jest jednocześnie nauczycielem (uczenie nadzorowane) i sędzią (ocena gry). Projekt idzie kolejnością tematów kursu: architektura sieci, uczenie, optymalizacja i regularyzacja, konwolucje, reprezentacje, a na końcu procesy Markowa i uczenie ze wzmocnieniem. Kod jest w PyTorchu, scikit-learn służy za punkt odniesienia (regresja logistyczna, PCA, metryki).
+
+Najważniejsze wyniki:
+
+* Model liniowy nie odróżnia pozycji wygranych przez owce od przegranych (0% trafień w tej klasie), sieć z ReLU tak. Nieliniowość jest tu konieczna, nie ozdobna.
+* Sama dokładność znaku wprowadza w błąd: reguła „zawsze wygrywa wilk” ma 93,4%. Liczy się utrzymanie wygranej owiec w pozycjach decyzyjnych i wynik partii z idealnym wilkiem.
+* Cel B (znak i odległość do końca) oraz wagi pozycji decyzyjnych ×30 zmniejszyły liczbę przegranych partii owcami z 1000 na 1000 (cel A bez wag) do 78 na 1000.
+* Sieć nie jest przeuczona: miary na treningu i teście różnią się o ułamki punktu procentowego, a 97,2% pozycji testowych ma dziecko w zbiorze treningowym. Regularyzacja L2 i dropout tylko pogarszały wynik, więc wybraliśmy λ = 0 i dropout 0, a rozstrzygnęły to trzy ziarna i próg na rozrzut.
+* Dłuższy trening z harmonogramem kroku i ensemble trzech sieci zmniejszyły liczbę przegranych z 83 do 4 na 1000 partii (przedział Wilsona 0,16% do 1,0%).
+* Sieć konwolucyjna o podobnej liczbie parametrów jest niedouczona: 73 przegrane na 1000 wobec 28 sieci w pełni połączonej.
+* Uczenie ze wzmocnieniem (TD(λ) przez self-play, bez solvera) daje gorsze oceny losowych pozycji niż uczenie nadzorowane, ale dla λ = 0,4 i 0,7 nie przegrało ani jednej partii z idealnym wilkiem w ocenie walidacyjnej **[WSTĘPNE]**.
+
+## 1. Wstęp i cel
+
+Wilk i owce to gra dwuosobowa na ciemnych polach szachownicy. Cztery owce idą po skosie tylko do przodu i próbują zamknąć wilka; wilk chodzi po skosie w dowolną stronę i próbuje przejść przez ich linię. Nikt nikogo nie bije. Gra jest na tyle mała, że da się ją rozwiązać w całości, i na tyle duża, że sieć nie może jej po prostu zapamiętać. To dobre pole do porównania metod, bo dla każdej decyzji sieci znamy poprawną odpowiedź.
+
+Cele:
+
+1. zbudować sieć wartości w PyTorchu i pokazać na niej po kolei tematy kursu, zawsze na przykładzie tej gry;
+2. porównać warianty (cele uczenia, wagi przykładów, optymalizatory, regularyzację, architektury) tymi samymi miarami: pozycyjnymi i w partiach z idealnym przeciwnikiem;
+3. nauczyć sieć gry bez solvera, przez self-play i TD(λ), i porównać z uczeniem nadzorowanym;
+4. udostępnić grę z siecią w Jupyterze (ipywidgets).
+
+Stos technologiczny i powody jego wyboru opisuje `docs/stack.md`, a pojęcia używane w projekcie `docs/slownik.md`.
+
+## 2. Gra, reprezentacja i rozwiązanie
+
+**Reguły.** Plansza 8×8, gra tylko na 32 ciemnych polach. Wiersz 0 to strona owiec, wilk startuje w wierszu 7 na jednym z czterech ciemnych pól. Wilk wygrywa, gdy dojdzie do wiersza 0; strona bez legalnego ruchu przegrywa. Kto zaczyna, jest parametrem, więc startów jest osiem.
+
+**Indeks stanu.** Zbiór pól owiec numerujemy w kombinatorycznym systemie liczbowym, co z polem wilka i stroną na ruchu daje 2 301 440 indeksów. Z ośmiu startów osiągalnych jest 1 788 326 stanów, w tym 1 665 174 nieterminalnych: to są dane uczące.
+
+**Rozwiązanie.** Każdy ruch owcy zwiększa sumę numerów wierszy owiec, a ruch wilka jej nie zmienia, więc gra jest skończona, nie ma remisów, a stany da się uporządkować tak, że dzieci zawsze są „dalej” od rodzica. Analiza wsteczna po tym porządku daje dla każdego stanu wynik $v = \pm 1$ z perspektywy strony na ruchu i liczbę półruchów do końca $d$. Przy idealnej grze owce wygrywają ze wszystkich ośmiu startów, a najdłuższa idealna partia ma 44 półruchy.
+
+**Klasy.** W 93,4% pozycji nieterminalnych wygrywa wilk, bo większość pozycji powstaje po błędach owiec. Etykieta „strona na ruchu wygrywa” jest prawie zrównoważona (52,6%), ale zwycięzca już nie.
+
+**Kodowanie dla sieci.** Wektor 65 liczb: 32 bity owiec, 32 bity wilka (one-hot) i bit strony na ruchu. Dla sieci konwolucyjnej ta sama pozycja jako obraz 3×8×8 (owce, wilk, stała płaszczyzna strony).
+
+**Podział danych.** Losowo 80/10/10 (trening, walidacja, test). Zbiór testowy ma 166 518 pozycji, w tym 7 540 wygranych przez owce i 3 725 pozycji decyzyjnych owiec.
+
+**Miary.** Używamy trzech poziomów:
+
+* *dokładność znaku*: czy sieć wskazuje zwycięzcę (także zbalansowana, średnia z obu klas);
+* *utrzymanie wygranej* (keep_win): w pozycji wygranej dla strony na ruchu, czy ruch wybrany przez sieć zostawia wygraną; *pozycje decyzyjne* to te na ścieżce idealnej gry owiec, gdzie zły ruch oddaje partię;
+* *partie*: 1000 partii owcami (sieć) z idealnym wilkiem, który losuje spośród ruchów optymalnych; liczba przegranych z 95% przedziałem Wilsona.
+
+## 3. Architektura (notebook 01)
+
+Warstwa w pełni połączona liczy $z = Wx + b$; dla binarnego wejścia $Wx$ to po prostu suma kolumn $W$ dla zapalonych bitów, czyli „ile neuron lubi owcę lub wilka na danym polu”. Obliczenie ręczne i przez `nn.Linear` dało identyczny wynik.
+
+Sieć wartości `ValueMLP` ma postać 65 → 128 → 64 → 1 z ReLU w warstwach ukrytych i tanh na wyjściu, razem 16 769 parametrów. Tanh pasuje do wartości pozycji w $(-1, 1)$ i jest symetryczna jak sama gra: wartość dla jednej strony to minus wartość dla drugiej. Ruch wybieramy jednym krokiem negamax: $m^* = \arg\max_m(-V(s \oplus m))$.
+
+**Po co nieliniowość.** Porównaliśmy cztery modele na zadaniu „kto wygrywa”:
+
+| model | dokładność | zbalansowana | trafienia w pozycjach owiec |
+|---|---|---|---|
+| reguła „zawsze wygrywa wilk” | 93,5% | 93,6% | 0,0% |
+| regresja logistyczna (scikit-learn) | 93,5% | 93,6% | 0,0% |
+| sieć bez aktywacji | 94,0% | 94,0% | 24,5% |
+| `ValueMLP` (ReLU) | 96,4% | 96,3% | 57,8% |
+
+Regresja logistyczna nauczyła się w praktyce reguły „zawsze wilk”. Dopiero nieliniowa sieć zaczyna rozpoznawać rzadką klasę, a o grze owcami decydują właśnie te pozycje. W rzucie PCA wejścia pozycje dzielą się głównie według strony na ruchu; w warstwie ukrytej sieci klasy zaczynają się rozdzielać.
+
+## 4. Uczenie (notebook 02)
+
+**Cele.** Cel A to sam znak, $t = v(s)$. Cel B dodaje odległość do końca: $t = v(s)(1 - 0{,}5\,d(s)/44)$, więc szybsza wygrana ma wyższą wartość, a dłuższa obrona mniej ujemną. Cel A wpycha tanh w nasycenie i wiele ruchów dostaje tę samą ocenę.
+
+**Wagi.** Pozycje decyzyjne owiec dostają wagę 30, pozostałe 1 (po normalizacji średnia wag wynosi 1, więc skala straty się nie zmienia).
+
+**Trening.** Strata MSE, Adam, batch 256, early stopping na stracie walidacyjnej. Wybór urządzenia był zmierzony, nie założony: dla tej sieci epoka na CPU trwała 6,8 s, a na MPS 16,6 s, więc uczyliśmy na CPU.
+
+**Rozrzut gradientu.** Gradient z mini-batcha jest szumem wokół pełnego gradientu: podobieństwo kosinusowe do pełnego gradientu wyniosło 0,39 dla batcha 16, 0,83 dla 256 i 0,99 dla 4096.
+
+| wariant | dokładność znaku | zbalansowana | keep_win owiec (decyzyjne) | przegrane / 1000 partii |
+|---|---|---|---|---|
+| A bez wag | 97,7% | 83,4% | 74,4% | 1000 |
+| B bez wag | 99,5% | 98,0% | 99,3% | 274 |
+| A, wagi ×30 | 98,8% | 96,5% | 99,3% | 165 |
+| B, wagi ×30 | 99,0% | 97,5% | 99,7% | 78 |
+
+Wariant A bez wag ma wysoką dokładność znaku, a przegrywa wszystkie partie: to najlepsza ilustracja, że dokładność na niezbalansowanych klasach nic nie mówi o grze. Najlepszy wariant (B z wagami) ma na teście $R^2 = 0{,}969$, a w klasie „wygrywają owce” precyzję 89,7%, czułość 95,8% i F1 0,93 (reguła „zawsze wilk”: zera).
+
+## 5. Optymalizacja i regularyzacja (notebook 03)
+
+**Standaryzacja.** Wejścia są bitami, część kolumn jest stała (4 kolumny), więc standaryzacja nic nie daje: strata walidacyjna 0,0607 wobec 0,0556 bez niej.
+
+**Optymalizatory** (6 epok, ta sama sieć):
+
+| optymalizator | strata walidacyjna | keep_win dec |
+|---|---|---|
+| SGD, η = 0,1 | 0,0826 | 98,0% |
+| momentum, η = 0,01 | 0,0769 | 97,7% |
+| Adam, η = 0,001 | 0,0556 | 98,8% |
+
+**Czy model jest przeuczony?** Nie. Doszliśmy do tego czterema niezależnymi sprawdzeniami:
+
+1. miary na treningu i teście są prawie równe (dokładność znaku 99,14% wobec 99,00%; keep_win decyzyjne na teście jest nawet wyższe o 0,3 punktu);
+2. przy 30 epokach bez zatrzymania strata walidacyjna spadała do przedostatniej epoki;
+3. 97,2% pozycji testowych ma dziecko w zbiorze treningowym, więc test jest „blisko” treningu: sieć nie musi uogólniać daleko;
+4. kontrola: przy 1% danych przeuczenie pojawia się wyraźnie (strata walidacyjna rośnie po 7. epoce, stosunek straty walidacyjnej do treningowej rzędu setek). Metoda więc działa, tylko przy pełnych danych nie ma czego wykryć.
+
+**Wybór λ dla L2.** Siatka $\lambda \in \{0, 10^{-6}, 10^{-5}, 10^{-4}, 10^{-3}, 10^{-2}\}$: strata walidacyjna rosła monotonicznie z λ (od 0,0556 do 0,2334). Kandydat λ = 0 został sprawdzony na trzech ziarnach (0,0556, 0,0546, 0,0538) i przyjęty, bo żadne λ > 0 nie poprawiło wyniku o więcej niż rozrzut między ziarnami. Ta sama logika przy 1% danych daje niewielką poprawę minimum straty dla λ = 0,001, czyli L2 pomaga tylko tam, gdzie jest przeuczenie. Dropout 0,1 i 0,2 również pogorszył stratę (0,0623 i 0,0684).
+
+**Ensemble.** Trzy sieci z różnych ziaren mają skorelowane błędy (korelacja 0,69), ale średnia ich ocen i tak obniża MSE z ok. 0,020 do 0,016.
+
+**Wynik końcowy** (test i 1000 partii z idealnym wilkiem):
+
+| model | keep_win dec (test) | przegrane / 1000 | przedział Wilsona |
+|---|---|---|---|
+| bazowy (6 epok) | 99,65% | 83 | 6,7% do 10,2% |
+| finalny (Adam z harmonogramem kroku) | 99,84% | 28 | 1,9% do 4,0% |
+| ensemble trzech finalnych | 99,87% | 4 | 0,16% do 1,0% |
+
+## 6. Konwolucje (notebook 04)
+
+Plansza jako obraz 3×8×8 i sieć `ValueCNN` (24 kanały, kompresja do 4, warstwa ukryta 48) o 18 365 parametrach, czyli podobnie jak `ValueMLP` (16 769). Tu MPS był szybszy: 22,5 s na epokę wobec 58,5 s na CPU.
+
+Dwa pomiary pokazują, gdzie założenia konwolucji nie pasują do gry. *Padding* zerami zaniża sygnał przy krawędzi, a wilk stoi przy krawędzi planszy w 35,2% pozycji. *Pooling* 2×2 skleja pola, a 5,2% par pozycji, które pooling utożsamia, ma różnych zwycięzców.
+
+| model | keep_win dec (trening) | keep_win dec (test) | przegrane / 1000 |
+|---|---|---|---|
+| `ValueCNN` | 99,69% | 99,73% | 73 |
+| `ValueMLP` | 99,63% | 99,84% | 28 |
+
+Przedziały Wilsona się nie zachodzą, więc różnica w partiach jest istotna. CNN nie jest przeuczona (luka trening/test podobna jak w MLP), tylko niedouczona: w tym samym czasie uczy się wolniej. Z 24 jąder pierwszej warstwy 22 jest aktywnych; wagi środka jądra dla wilka są ujemnie skorelowane z wagami skosów dla owiec (−0,44), czyli jądra uczą się relacji „owca na skos od wilka”.
+
+## 7. Reprezentacje (notebook 05)
+
+**Embedding.** Warstwa ukryta sieci wartości jest reprezentacją pozycji. Z 64-wymiarowego embeddingu wynik da się odczytać liniowo z dokładnością 97,6%, z surowych bitów tylko 85,0%. Dwie pierwsze składowe PCA embeddingu wyjaśniają 71% wariancji.
+
+**Autoenkoder** pozycji z wąskim gardłem $k$:
+
+| $k$ | bity poprawnie | pole wilka | pola owiec | cała pozycja |
+|---|---|---|---|---|
+| 4 | 95,4% | 14,4% | 8,0% | 0,6% |
+| 8 | 97,6% | 82,8% | 42,3% | 33,4% |
+| 16 | 99,8% | 99,6% | 98,4% | 98,0% |
+
+Kod autoenkodera (k = 16) zachowuje pozycję, ale nie wartość: wynik odczytany z niego liniowo ma tylko 74,8% trafień. Autoenkoder uczy się tego, co potrzebne do odtworzenia planszy, a nie tego, kto wygrywa.
+
+**Enkoder zamrożony, fine-tuning, od zera** (keep_win decyzyjne na teście):
+
+| wariant | 1% danych | 100% danych |
+|---|---|---|
+| enkoder zamrożony, uczona tylko głowa | 59,4% | 68,7% |
+| fine-tuning całości | 66,9% | 99,5% |
+| od zera | 68,7% | 99,6% |
+
+Wstępne uczenie autoenkoderem nie pomogło w żadnym wariancie: przy tak tanich danych (solver daje etykietę każdej pozycji) uczenie od zera wygrywa.
+
+## 8. Procesy Markowa i uczenie ze wzmocnieniem (notebook 06)
+
+**Łańcuch Markowa.** Gdy obie strony grają losowo, gra jest łańcuchem Markowa z dwoma stanami pochłaniającymi. Prawdopodobieństwo wygranej owiec liczymy dokładnie po warstwach grafu gry: średnio 9,62% po ośmiu startach (od 9,1% do 10,1% zależnie od startu). Symulacja 4000 losowych partii dała 409 wygranych owiec (10,2%, przedział Wilsona 9,3% do 11,2%), zgodnie z wartością dokładną.
+
+**Proces decyzyjny Markowa.** Gdy strony wybierają ruchy, równanie Bellmana w postaci negamax, $V(s) = \max_m(-V(s \oplus m))$, liczone po tym samym porządku stanów, odtwarza rozwiązanie gry w 100% stanów.
+
+**TD(λ).** Sieć uczy się wyłącznie z partii, które gra sama ze sobą, i nagrody ±1 na końcu. λ-zwrot w zapisie negamax:
+
+$$G_t^\lambda = \gamma\Bigl[(1 - \lambda)\bigl(-V(s_{t+1})\bigr) + \lambda\bigl(-G_{t+1}^\lambda\bigr)\Bigr], \qquad G_T^\lambda = \pm 1.$$
+
+Dla λ = 0 to cel TD(0), dla λ = 1 wynik partii (Monte Carlo). Ustawienia: γ = 0,98, eksploracja ε od 0,2 do 0,02, ucięcie zwrotu po ruchu eksploracyjnym, bufor 200 tys. pozycji, Adam, 1,5 mln partii na przebieg, ta sama architektura co sieć nadzorowana.
+
+**Wybór λ.** Siatka λ ∈ {0; 0,4; 0,7; 0,9; 1} na trzech ziarnach. **[WSTĘPNE: 12 z 15 przebiegów, brak ziarna 2 dla λ = 0,7, 0,9 i 1.]** Walidacja: keep_win decyzyjne na 20 tys. pozycji walidacyjnych i 400 partii z idealnym wilkiem.
+
+| λ | ziarna | keep_win dec (średnia) | przegrane w partiach (na 400, kolejne ziarna) |
+|---|---|---|---|
+| 0 | 3 | 93,7% | 0, 2, 12 |
+| 0,4 | 3 | 95,5% | 0, 0, 0 |
+| 0,7 | 2 | 96,4% | 0, 0 |
+| 0,9 | 2 | 96,6% | 39, 3 |
+| 1 | 2 | 96,6% | 10, 29 |
+
+Miara pozycyjna rośnie z λ, ale partie przegrywają tylko λ = 0 oraz λ ≥ 0,9. Średnie keep_win dla λ = 0,7, 0,9 i 1 różnią się mniej niż rozrzut między ziarnami. Wybór λ i porównanie z siecią nadzorowaną na zbiorze testowym, przeszukiwanie na 1, 2 i 3 półruchy oraz gra z nowych pozycji startowych zostaną uzupełnione po ocenie końcowej.
+
+**Ogólny wniosek (z wyników wstępnych).** Sieć RL ma gorsze oceny losowych pozycji (keep_win decyzyjne ok. 95 do 97% wobec 99,8% sieci nadzorowanej), a mimo to dla λ = 0,4 i 0,7 gra lepiej: nie przegrała żadnej z 400 partii walidacyjnych na żadnym ziarnie. Przyczyną jest rozkład danych: self-play ogląda pozycje na ścieżce sensownej gry, a uczenie nadzorowane wszystkie pozycje po równo, w tym miliony takich, do których żadna rozsądna partia nie prowadzi.
+
+## 9. Gra w Jupyterze (notebook 00)
+
+Widget (ipywidgets) pozwala zagrać wilkiem lub owcami przeciw wybranemu przeciwnikowi: idealnemu, sieci nadzorowanej, sieci RL albo losowemu. Opcja „Pokaż ocenę” wyświetla ocenę sieci dla każdego dostępnego ruchu. Domyślnie owcami gra gracz wybrany w ocenie końcowej (`data/final_player.json`).
+
+## 10. Wnioski i ograniczenia
+
+**Wnioski.**
+
+1. Dokładność na niezbalansowanych klasach nie mówi nic o grze. O jakości gracza decydują rzadkie pozycje decyzyjne; widać to zarówno w miarach (keep_win), jak i w partiach.
+2. Cel z odległością do końca i wagi pozycji decyzyjnych to największy pojedynczy postęp w uczeniu nadzorowanym (z 1000 do 78 przegranych na 1000).
+3. Przy pełnych danych sieć nie jest przeuczona; regularyzacja nie pomaga, pomaga dłuższe uczenie i ensemble.
+4. Założenia sieci konwolucyjnej (niezmienniczość przesunięcia, padding, pooling) słabo pasują do małej planszy z ważnymi krawędziami.
+5. Uczenie wstępne autoenkoderem nie pomaga, gdy etykiety są darmowe.
+6. Uczenie ze wzmocnieniem bez solvera osiąga grę porównywalną lub lepszą od nadzorowanej, mimo gorszych ocen losowych pozycji **[WSTĘPNE]**.
+
+**Ograniczenia.** Jedna mała gra z pełnym rozwiązaniem; wnioski o rozkładzie danych mogą zależeć od asymetrii gry. Część konfiguracji ma jeden przebieg. Różnice rzędu pojedynczych partii na tysiąc mieszczą się w szumie (pokazują to przedziały Wilsona). Ocena gry korzysta z solvera jako sędziego, czego w grze bez rozwiązania nie dałoby się zrobić.
+
+## Bibliografia
+
+1. Goodfellow I., Bengio Y., Courville A. (2016). *Deep Learning*. MIT Press.
+2. Kingma D. P., Ba J. (2015). Adam: A Method for Stochastic Optimization. *ICLR 2015*.
+3. Srivastava N. i in. (2014). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. *JMLR*, 15, 1929 do 1958.
+4. Sutton R. S., Barto A. G. (2018). *Reinforcement Learning: An Introduction* (2nd ed.). MIT Press.
+5. Tesauro G. (1995). Temporal Difference Learning and TD-Gammon. *Communications of the ACM*, 38(3), 58 do 68.
+6. Silver D. i in. (2017). Mastering the game of Go without human knowledge. *Nature*, 550, 354 do 359.
+7. Norris J. R. (1997). *Markov Chains*. Cambridge University Press.
+8. Wilson E. B. (1927). Probable Inference, the Law of Succession, and Statistical Inference. *JASA*, 22(158), 209 do 212.
+9. Paszke A. i in. (2019). PyTorch: An Imperative Style, High-Performance Deep Learning Library. *NeurIPS 2019*.
+10. Pedregosa F. i in. (2011). Scikit-learn: Machine Learning in Python. *JMLR*, 12, 2825 do 2830.
+
+## Dodatek: odtwarzanie wyników
+
+```bash
+cd Now
+uv sync
+uv run pytest -q
+uv run jupyter lab notebooks/
+uv run python scripts/td_runs.py grid --workers 3   # siatka TD(λ), ok. 3 h na 3 rdzeniach
+uv run python scripts/td_runs.py final              # wybór λ, test, przeszukiwanie, nowe starty
+```
+
+Notebooki 01 do 05 liczą i zapisują swoje wyniki same (od kilku do kilkudziesięciu minut każdy). Notebook 06 czyta wyniki siatki TD(λ) i oceny końcowej.
