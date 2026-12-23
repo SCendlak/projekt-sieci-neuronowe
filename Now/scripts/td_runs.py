@@ -184,9 +184,10 @@ def final(per_start: int, n_sel: int = 400, n_fin: int = 1000) -> None:
             "std_decision": float(dec.std(ddof=1)) if len(dec) > 1 else 0.0,
             "mean_losses": float(loss.mean()),
         }
-    best_lam = max(by_lam.values(), key=lambda d: (d["mean_decision"], -d["mean_losses"]))["lam"]
+    # najpierw partie (cel gry), przy remisie ocena pozycji decyzyjnych
+    best_lam = max(by_lam.values(), key=lambda d: (-d["mean_losses"], d["mean_decision"]))["lam"]
     cand = [r for r in runs.values() if r["lam"] == best_lam]
-    best_run = max(cand, key=lambda r: (r["final_val"]["val_keep_win_sheep_decision"], -r["final_val"]["sheep_losses"]))
+    best_run = max(cand, key=lambda r: (-r["final_val"]["sheep_losses"], r["final_val"]["val_keep_win_sheep_decision"]))
     rl_name = tag(best_lam, best_run["seed"])
     print(f"wybrane λ = {best_lam}, ziarno {best_run['seed']}", flush=True)
     rl = nets.load_model(OUT / f"{rl_name}.pt")
