@@ -117,13 +117,13 @@ Wariant A bez wag ma wysoką dokładność znaku, a przegrywa wszystkie partie: 
 
 | model | keep_win dec (test) | przegrane / 1000 | przedział Wilsona |
 |---|---|---|---|
-| bazowy (6 epok) | 99,65% | 83 | 6,7% do 10,2% |
+| bazowy (model z uczenia, cel B i wagi ×30) | 99,65% | 83 | 6,7% do 10,2% |
 | finalny (Adam z harmonogramem kroku) | 99,84% | 28 | 1,9% do 4,0% |
 | ensemble trzech finalnych | 99,87% | 4 | 0,16% do 1,0% |
 
 ## 6. Konwolucje (notebook 04)
 
-Plansza jako obraz 3×8×8 i sieć `ValueCNN` (24 kanały, kompresja do 4, warstwa ukryta 48) o 18 365 parametrach, czyli podobnie jak `ValueMLP` (16 769). Tu MPS był szybszy: 22,5 s na epokę wobec 58,5 s na CPU.
+Plansza jako obraz 3×8×8 i sieć `ValueCNN` (24 kanały, kompresja do 4, warstwa ukryta 48) o 18 365 parametrach, czyli podobnie jak `ValueMLP` (16 769). Tu MPS był wyraźnie szybszy: w kolejnych pomiarach od 22,5 do 42 s na epokę wobec ok. 57 do 58,5 s na CPU.
 
 Dwa pomiary pokazują, gdzie założenia konwolucji nie pasują do gry. *Padding* zerami zaniża sygnał przy krawędzi, a wilk stoi przy krawędzi planszy w 35,2% pozycji. *Pooling* 2×2 skleja pola, a 5,2% par pozycji, które pooling utożsamia, ma różnych zwycięzców.
 
@@ -132,11 +132,11 @@ Dwa pomiary pokazują, gdzie założenia konwolucji nie pasują do gry. *Padding
 | `ValueCNN` | 99,69% | 99,73% | 73 |
 | `ValueMLP` | 99,63% | 99,84% | 28 |
 
-Przedziały Wilsona się nie zachodzą, więc różnica w partiach jest istotna. CNN nie jest przeuczona (luka trening/test podobna jak w MLP), tylko niedouczona: w tym samym czasie uczy się wolniej. Z 24 jąder pierwszej warstwy 22 jest aktywnych; wagi środka jądra dla wilka są ujemnie skorelowane z wagami skosów dla owiec (−0,44), czyli jądra uczą się relacji „owca na skos od wilka”.
+Przedziały Wilsona się nie zachodzą, więc różnica w partiach jest istotna. CNN nie jest przeuczona (luka trening/test podobna jak w MLP), tylko niedouczona: ma wyższą stratę także na treningu (0,028 wobec 0,015), choć uczyła się dłużej (40 epok do zatrzymania). Z 24 jąder pierwszej warstwy 22 jest aktywnych; wagi środka jądra dla wilka są ujemnie skorelowane z wagami skosów dla owiec (−0,44), czyli jądra uczą się relacji „owca na skos od wilka”.
 
 ## 7. Reprezentacje (notebook 05)
 
-**Embedding.** Warstwa ukryta sieci wartości jest reprezentacją pozycji. Z 64-wymiarowego embeddingu wynik da się odczytać liniowo z dokładnością 97,6%, z surowych bitów tylko 85,0%. Dwie pierwsze składowe PCA embeddingu wyjaśniają 71% wariancji.
+**Embedding.** Warstwa ukryta sieci wartości jest reprezentacją pozycji. Z 64-wymiarowego embeddingu wynik da się odczytać liniowo (regresja logistyczna, walidacja krzyżowa) ze zbalansowaną dokładnością 97,6%, z surowych bitów tylko 85,0%. Dwie pierwsze składowe PCA embeddingu wyjaśniają 71% wariancji.
 
 **Autoenkoder** pozycji z wąskim gardłem $k$:
 
@@ -146,7 +146,7 @@ Przedziały Wilsona się nie zachodzą, więc różnica w partiach jest istotna.
 | 8 | 97,6% | 82,8% | 42,3% | 33,4% |
 | 16 | 99,8% | 99,6% | 98,4% | 98,0% |
 
-Kod autoenkodera (k = 16) zachowuje pozycję, ale nie wartość: wynik odczytany z niego liniowo ma tylko 74,8% trafień. Autoenkoder uczy się tego, co potrzebne do odtworzenia planszy; kto wygrywa, nie ma dla niego znaczenia.
+Kod autoenkodera (k = 16) zachowuje pozycję, ale nie wartość: wynik odczytany z niego liniowo ma zbalansowaną dokładność tylko 74,8%. Autoenkoder uczy się tego, co potrzebne do odtworzenia planszy; kto wygrywa, nie ma dla niego znaczenia.
 
 **Enkoder zamrożony, fine-tuning, od zera** (keep_win decyzyjne na teście):
 
