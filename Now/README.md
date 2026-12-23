@@ -49,7 +49,8 @@ Owce (sieć) przeciw idealnemu wilkowi, 1000 partii, 95% przedział Wilsona dla 
 | cel B, wagi ×30 (02) | 78 | 6,3% do 9,6% |
 | MLP po optymalizacji (03) | 28 | 1,9% do 4,0% |
 | ensemble trzech MLP (03) | 4 | 0,16% do 1,0% |
-| CNN (04) | 73 | 5,8% do 9,1% |
+| CNN, pierwsza wersja (04) | 73 | 5,8% do 9,1% |
+| CNN po douczeniu (04) | 7 | 0,3% do 1,4% |
 | TD(λ), self-play bez solvera (06) | uzupełnię po ocenie końcowej | |
 
 Model nadzorowany nie jest przeuczony, a L2 i dropout tylko pogarszały wynik (λ = 0). Szczegóły i uzasadnienia w `docs/sprawozdanie.md`.

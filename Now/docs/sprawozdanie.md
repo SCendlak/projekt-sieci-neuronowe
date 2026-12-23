@@ -18,7 +18,7 @@ Najważniejsze wyniki:
 * Cel B (znak i odległość do końca) oraz wagi pozycji decyzyjnych ×30 zmniejszyły liczbę przegranych partii owcami z 1000 na 1000 (cel A bez wag) do 78 na 1000.
 * Sieć nie jest przeuczona: miary na treningu i teście różnią się o ułamki punktu procentowego, a 97,2% pozycji testowych ma dziecko w zbiorze treningowym. Regularyzacja L2 i dropout tylko pogarszały wynik, więc wybraliśmy λ = 0 i dropout 0, a rozstrzygnęły to trzy ziarna i próg na rozrzut.
 * Dłuższy trening z harmonogramem kroku i ensemble trzech sieci zmniejszyły liczbę przegranych z 83 do 4 na 1000 partii (przedział Wilsona 0,16% do 1,0%).
-* Sieć konwolucyjna o podobnej liczbie parametrów jest niedouczona: 73 przegrane na 1000 wobec 28 sieci w pełni połączonej.
+* Sieć konwolucyjna o podobnej liczbie parametrów była w pierwszej wersji niedouczona (73 przegrane na 1000). Po douczeniu z łagodniejszym harmonogramem kroku przegrywa 7 na 1000, mniej niż pojedyncza sieć w pełni połączona (28).
 * Uczenie ze wzmocnieniem (TD(λ) przez self-play, bez solvera) daje gorsze oceny losowych pozycji niż uczenie nadzorowane, ale dla λ = 0,4 i 0,7 nie przegrało ani jednej partii z idealnym wilkiem w ocenie walidacyjnej **[WSTĘPNE]**.
 
 ## 1. Wstęp i cel
@@ -123,16 +123,27 @@ Wariant A bez wag ma wysoką dokładność znaku, a przegrywa wszystkie partie: 
 
 ## 6. Konwolucje (notebook 04)
 
-Plansza jako obraz 3×8×8 i sieć `ValueCNN` (24 kanały, kompresja do 4, warstwa ukryta 48) o 18 365 parametrach, czyli podobnie jak `ValueMLP` (16 769). Tu MPS był wyraźnie szybszy: w kolejnych pomiarach od 22,5 do 42 s na epokę wobec ok. 57 do 58,5 s na CPU.
+Plansza jako obraz 3×8×8 i sieć `ValueCNN` (24 kanały, kompresja do 4, warstwa ukryta 48) o 18 365 parametrach, czyli podobnie jak `ValueMLP` (16 769). Tu MPS był wyraźnie szybszy: w kolejnych pomiarach od 22,5 do 42 s na epokę wobec ok. 57 do 58,5 s na CPU (czasy różnią się między wykonaniami).
 
 Dwa pomiary pokazują, gdzie założenia konwolucji nie pasują do gry. *Padding* zerami zaniża sygnał przy krawędzi, a wilk stoi przy krawędzi planszy w 35,2% pozycji. *Pooling* 2×2 skleja pola, a 5,2% par pozycji, które pooling utożsamia, ma różnych zwycięzców.
 
 | model | keep_win dec (trening) | keep_win dec (test) | przegrane / 1000 |
 |---|---|---|---|
-| `ValueCNN` | 99,69% | 99,73% | 73 |
+| `ValueCNN`, pierwsza wersja | 99,69% | 99,73% | 73 |
 | `ValueMLP` | 99,63% | 99,84% | 28 |
 
-Przedziały Wilsona się nie zachodzą, więc różnica w partiach jest istotna. CNN nie jest przeuczona (luka trening/test podobna jak w MLP), tylko niedouczona: ma wyższą stratę także na treningu (0,028 wobec 0,015), choć uczyła się dłużej (40 epok do zatrzymania). Z 24 jąder pierwszej warstwy 22 jest aktywnych; wagi środka jądra dla wilka są ujemnie skorelowane z wagami skosów dla owiec (−0,44), czyli jądra uczą się relacji „owca na skos od wilka”.
+W pierwszej wersji przedziały Wilsona się nie zachodzą, więc różnica w partiach jest istotna. CNN nie była przeuczona (luka trening/test podobna jak w MLP), tylko niedouczona: miała wyższą stratę także na treningu (0,028 wobec 0,015), choć uczyła się dłużej (40 epok do zatrzymania). 
+**Douczenie.** Pierwszy trening ciął krok ×0,3 już po jednej epoce bez poprawy, a strata walidacyjna CNN mocno się waha, więc krok malał za wcześnie (sześć cięć w 40 epokach), choć strata treningowa dalej spadała. Ta sama architektura uczona od nowa z cięciem dopiero po 3 epokach bez poprawy (57 epok, najlepsza 49):
+
+| model | strata treningowa | strata walidacyjna | keep_win dec (test) | przegrane / 1000 | przedział Wilsona |
+|---|---|---|---|---|---|
+| `ValueCNN`, pierwsza wersja | 0,0281 | 0,0399 | 99,73% | 73 | 5,8% do 9,1% |
+| `ValueCNN` po douczeniu | 0,0220 | 0,0355 | 99,87% | 7 | 0,3% do 1,4% |
+| `ValueMLP` (finalny) | 0,0147 | 0,0299 | 99,84% | 28 | 1,9% do 4,0% |
+
+Przyczyną niedouczenia był harmonogram, nie architektura. Douczona CNN gra lepiej od pojedynczego MLP (przedziały rozłączne), mimo wyższej straty walidacyjnej: strata mierzy średni błąd ocen, a o grze decyduje kolejność ocen w pozycjach decyzyjnych. Z ensemble trzech MLP (4 na 1000) jest nie do odróżnienia na 1000 partiach. Zastrzeżenie: MLP uczyliśmy z cięciem po jednej epoce i nie sprawdzaliśmy, czy łagodniejszy harmonogram poprawiłby i ją.
+
+Z 24 jąder pierwszej warstwy 22 jest aktywnych; wagi środka jądra dla wilka są ujemnie skorelowane z wagami skosów dla owiec (−0,44), czyli jądra uczą się relacji „owca na skos od wilka”.
 
 ## 7. Reprezentacje (notebook 05)
 
@@ -195,7 +206,7 @@ Widget (ipywidgets) pozwala zagrać wilkiem lub owcami przeciw wybranemu przeciw
 1. Dokładność na niezbalansowanych klasach nie mówi nic o grze. O jakości gracza decydują rzadkie pozycje decyzyjne; widać to zarówno w miarach (keep_win), jak i w partiach.
 2. Cel z odległością do końca i wagi pozycji decyzyjnych to największy pojedynczy postęp w uczeniu nadzorowanym (z 1000 do 78 przegranych na 1000).
 3. Przy pełnych danych sieć nie jest przeuczona; regularyzacja nie pomaga, pomaga dłuższe uczenie i ensemble.
-4. Założenia sieci konwolucyjnej (niezmienniczość przesunięcia, padding, pooling) słabo pasują do małej planszy z ważnymi krawędziami.
+4. Sieć konwolucyjna po douczeniu gra lepiej od pojedynczego MLP, choć jej założenia (padding, pooling) nie pasują w pełni do małej planszy z ważnymi krawędziami. Harmonogram kroku uczenia okazał się ważniejszy niż wybór architektury.
 5. Uczenie wstępne autoenkoderem nie pomaga, gdy etykiety są darmowe.
 6. Uczenie ze wzmocnieniem bez solvera osiąga grę porównywalną lub lepszą od nadzorowanej, mimo gorszych ocen losowych pozycji **[WSTĘPNE]**.
 
