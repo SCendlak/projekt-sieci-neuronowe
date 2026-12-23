@@ -165,7 +165,7 @@ def final(per_start: int, n_sel: int = 400, n_fin: int = 1000) -> None:
             if p.exists():
                 runs[tag(lam, s)] = {"lam": lam, "seed": s, **json.loads(p.read_text())}
 
-    # 1) wybór λ: średnia po ziarnach utrzymania wygranej owiec w pozycjach decyzyjnych (walidacja)
+    # 1) wybór λ na walidacji: przegrane partie i utrzymanie wygranej owiec w pozycjach decyzyjnych
     by_lam = {}
     for lam in LAMS:
         rs = [r for r in runs.values() if r["lam"] == lam]
@@ -222,6 +222,9 @@ def final(per_start: int, n_sel: int = 400, n_fin: int = 1000) -> None:
     win_key = min(depth_select, key=lambda k: (depth_select[k], int(k[-1]), k != "rl_d" + k[-1]))
     winner = {"kind": win_key.rsplit("_d", 1)[0], "depth": int(win_key[-1])}
 
+    def best_depth(kind: str) -> int:
+        return min((1, 2, 3), key=lambda d: (depth_select[f"{kind}_d{d}"], d))
+
     # 5) nowe starty (poza rozkładem treningowym)
     starts = [s for s in new_starts() if sheep_winning(sol, s)]
     novel = {}
@@ -234,7 +237,7 @@ def final(per_start: int, n_sel: int = 400, n_fin: int = 1000) -> None:
     out = {
         "lams": list(LAMS),
         "seeds": list(SEEDS),
-        "selection_rule": "średnia po ziarnach val keep_win_sheep_decision, remis: mniej przegranych w 400 partiach",
+        "selection_rule": "najmniej przegranych w 400 partiach walidacyjnych, remis: wyższe keep_win_sheep_decision",
         "by_lam": by_lam,
         "chosen": {"lam": best_lam, "seed": best_run["seed"], "run": rl_name},
         "supervised_file": sup_file,
@@ -259,8 +262,8 @@ def final(per_start: int, n_sel: int = 400, n_fin: int = 1000) -> None:
     }
     (DATA_DIR / "06_rl.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     fp = {
-        "supervised": {"file": sup_file},
-        "rl": {"file": "td_rl.pt", "lam": best_lam, "seed": best_run["seed"]},
+        "supervised": {"file": sup_file, "depth": best_depth("supervised")},
+        "rl": {"file": "td_rl.pt", "lam": best_lam, "seed": best_run["seed"], "depth": best_depth("rl")},
         "winner": winner,
     }
     (DATA_DIR / "final_player.json").write_text(json.dumps(fp, indent=1, ensure_ascii=False), encoding="utf-8")
