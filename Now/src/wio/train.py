@@ -19,6 +19,8 @@ LOSSES: dict[str, Callable[[], nn.Module]] = {
     "mse": lambda: nn.MSELoss(reduction="none"),
     "mae": lambda: nn.L1Loss(reduction="none"),
     "huber": lambda: nn.HuberLoss(reduction="none", delta=0.5),
+    # entropia krzyżowa dla wyjść bez sigmoidy (logity), np. odtwarzanie bitów w autoenkoderze
+    "bce": lambda: nn.BCEWithLogitsLoss(reduction="none"),
 }
 
 OPTIMIZERS: dict[str, Callable[..., torch.optim.Optimizer]] = {
@@ -72,6 +74,7 @@ def train(
     patience: int | None = None,
     seed: int = 0,
     max_seconds: float | None = None,
+    lr_plateau: tuple[float, int] | None = None,
     verbose: bool = True,
     **opt_kwargs,
 ) -> list[dict]:
@@ -83,6 +86,9 @@ def train(
             z najlepszej epoki.
         weight_decay: regularyzacja L2 (kara za duże wagi, zajęcia 3).
         max_seconds: limit czasu (po przekroczeniu kończy po bieżącej epoce).
+        lr_plateau: harmonogram kroku ``(czynnik, cierpliwość)``: gdy strata walidacyjna
+            nie poprawi się przez ``cierpliwość`` epok, lr mnoży się przez ``czynnik``
+            (``ReduceLROnPlateau``). Wymaga ``val_data``. Historia zapisuje ``lr`` każdej epoki.
     """
     device = next(model.parameters()).device
     gen = torch.Generator().manual_seed(seed)
@@ -90,6 +96,12 @@ def train(
     val_loader = DataLoader(val_data, batch_size=8192) if val_data is not None else None
     loss_fn = LOSSES[loss]()
     opt = OPTIMIZERS[optimizer](model.parameters(), lr, weight_decay=weight_decay, **opt_kwargs)
+    sched = None
+    if lr_plateau is not None:
+        if val_loader is None:
+            raise ValueError("lr_plateau wymaga danych walidacyjnych")
+        factor, sched_patience = lr_plateau
+        sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=factor, patience=sched_patience)
 
     history: list[dict] = []
     best, best_state, since_best = float("inf"), None, 0
@@ -105,8 +117,11 @@ def train(
             total += batch_loss.item() * len(batch[0])
             n += len(batch[0])
         rec = {"epoch": epoch, "train_loss": total / n, "seconds": time.perf_counter() - t0}
+        rec["lr"] = opt.param_groups[0]["lr"]
         if val_loader is not None:
             rec["val_loss"] = evaluate_loss(model, val_loader, loss)
+            if sched is not None:
+                sched.step(rec["val_loss"])
         history.append(rec)
         if verbose:
             val = f"  val {rec['val_loss']:.5f}" if "val_loss" in rec else ""

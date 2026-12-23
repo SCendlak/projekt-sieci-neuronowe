@@ -62,3 +62,34 @@ def test_moves_and_metrics(sol):
 def test_ideal_beats_random(sol):
     r = game.match(game.RandomPlayer(0), game.IdealPlayer(sol, 1), 16)
     assert r["sheep_wins"] == 16
+
+
+def test_lr_plateau_lowers_lr(sol):
+    nets.set_seed(0)
+    idx = game.dataset_indices(sol)[:2000]
+    data = train.make_dataset(game.encode_indices(idx), game.targets(sol, idx))
+    model = nets.ValueMLP()
+    # bardzo duży krok: strata walidacyjna nie poprawia się, więc harmonogram musi zmniejszyć lr
+    hist = train.train(model, data, data, epochs=6, lr=0.5, lr_plateau=(0.1, 0), verbose=False)
+    assert hist[0]["lr"] == 0.5 and min(h["lr"] for h in hist) < 0.5
+
+
+def test_ensemble_is_mean_and_saves(tmp_path):
+    nets.set_seed(0)
+    members = [nets.ValueMLP() for _ in range(3)]
+    ens = nets.ValueEnsemble.from_models(members)
+    x = torch.rand(7, 65)
+    expected = torch.stack([m(x) for m in members]).mean(dim=0)
+    torch.testing.assert_close(ens(x), expected)
+    nets.save_model(ens, tmp_path / "e.pt")
+    again = nets.load_model(tmp_path / "e.pt")
+    torch.testing.assert_close(again(x), expected)
+
+
+def test_bce_loss_trains_autoencoder(sol):
+    nets.set_seed(0)
+    X = game.encode_indices(game.dataset_indices(sol)[:3000])
+    data = train.make_dataset(X, X.astype(np.float32))
+    ae = torch.nn.Sequential(torch.nn.Linear(65, 16), torch.nn.ReLU(), torch.nn.Linear(16, 65))
+    hist = train.train(ae, data, data, loss="bce", epochs=5, lr=3e-3, verbose=False)
+    assert hist[-1]["val_loss"] < hist[0]["val_loss"]

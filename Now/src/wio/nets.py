@@ -101,7 +101,35 @@ class ValueCNN(nn.Module):
         return self.head(self.features(x))
 
 
-MODELS = {"ValueMLP": ValueMLP, "ValueCNN": ValueCNN}
+class ValueEnsemble(nn.Module):
+    """Średnia ocen kilku sieci ``ValueMLP`` (ensembling, zajęcia 3).
+
+    Członkowie mają tę samą architekturę i różne wagi (np. inne ziarna). Średnia
+    z :math:`k` ocen o podobnym błędzie i niezależnym szumie ma mniejszą wariancję
+    niż pojedyncza ocena.
+    """
+
+    input_kind = "flat"
+
+    def __init__(self, n: int = 3, hidden: tuple[int, ...] = (128, 64), dropout: float = 0.0) -> None:
+        super().__init__()
+        self.config = {"n": n, "hidden": list(hidden), "dropout": dropout}
+        self.members = nn.ModuleList(ValueMLP(hidden, dropout) for _ in range(n))
+
+    @classmethod
+    def from_models(cls, models: list[ValueMLP]) -> ValueEnsemble:
+        """Ensemble z gotowych (wytrenowanych) sieci o tej samej architekturze."""
+        cfg = models[0].config
+        ens = cls(len(models), tuple(cfg["hidden"]), cfg["dropout"])
+        for dst, src in zip(ens.members, models, strict=True):
+            dst.load_state_dict(src.state_dict())
+        return ens.to(next(models[0].parameters()).device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.stack([m(x) for m in self.members]).mean(dim=0)
+
+
+MODELS = {"ValueMLP": ValueMLP, "ValueCNN": ValueCNN, "ValueEnsemble": ValueEnsemble}
 
 
 def n_params(model: nn.Module) -> int:
